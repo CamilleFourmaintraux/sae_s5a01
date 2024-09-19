@@ -52,21 +52,22 @@ int main(int argc, char const *argv[])
 {
     if (argc < 2)
     {
-        perror(DESC);
+        printf("error : invalid parameter.\n");
+            printf(DESC);
         return -1;
     }
     const char *arg = argv[1];
-    const char *help_opt = "-h";
     if (arg[0] == '-')
     {
-        if (strcmp(help_opt, arg) == 0)
+        if (strcmp("-h", arg) == 0 || strcmp("--help", arg) == 0)
         {
             printf(DESC);
             return 0;
         }
         else
         {
-            perror(DESC);
+            printf("error : invalid parameter \"%s\".\n", arg);
+            printf(DESC);
             return -1;
         }
     }
