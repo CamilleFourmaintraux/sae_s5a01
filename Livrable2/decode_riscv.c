@@ -5,7 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <inttypes.h>
-#include <math.h>
+#include <stdbool.h>
 
 typedef struct instruction
 {
@@ -23,14 +23,17 @@ void uint32_t_to_array(uint32_t word, int bits[]);
 int array_to_int(int *bits, int size);
 void print_bits(int bits[], int size);
 void print_instruction(instruction inst);
-int filter_instructions_by_opcode(instruction *inst, uint8_t opcode);
-int filter_instructions_by_attribute(instruction *src, int size_src, instruction *dest, int filter, uint8_t val);
+int filter(instruction *src, int size_src, instruction *dest, int filter, uint8_t val);
 int slice_instructions(instruction *src, instruction *dest, int start, int end);
 int slice_ints(int *src, int *dest, int start, int end);
-void decode_R(int *bits, int *opcode, instruction *insts_R, int size_insts_R);
-void decode_I(int *bits, int *opcode, instruction *insts_I, int size_insts_I);
-void decode_S(int *bits, int *opcode, instruction *insts_S, int size_insts_S);
-void decode_U(int *bits, int *opcode, instruction *insts_U, int size_insts_U);
+void decode_R(uint32_t offset, int *bits, int *opcode, instruction *insts_R, int size);
+void decode_I(uint32_t offset, int *bits, int *opcode, instruction *insts_I, int size);
+void decode_S(uint32_t offset, int *bits, int *opcode, instruction *insts_S, int size);
+void decode_U(uint32_t offset, int *bits, int *opcode, instruction *insts_U, int size);
+void decode_S_B(uint32_t offset, int *bits, int *opcode, instruction *insts_S, int size);
+void decode_U_J(uint32_t offset, int *bits, int *opcode, instruction *insts_U, int size);
+void to_lowercase(char *string, char *lowercase);
+
 
 
 #define DESC "Un décodeur d'instruction RISC-V RV32I\n\
@@ -143,10 +146,9 @@ int main(int argc, char const *argv[])
 
 void print_instruction(instruction inst)
 {
-    printf("inst_name: %s\topcode_name: %s\topcode_val: %02x\tencoding_type: %s\tfunct3: %02x\tfunct7: %02x\n",
+    printf("inst_name: %s\topcode_name: %s\tencoding_type: %s\tfunct3: %02x\tfunct7: %02x\n",
            inst.inst_name,
            inst.opcode_name,
-           inst.opcode_val,
            inst.encoding_type,
            inst.funct3,
            inst.funct7);
@@ -184,63 +186,46 @@ int read_32b(const uint32_t word, uint32_t offset)
 
     // get instructions list by opcode
     instruction filtered_insts[SIZE_INSTS];
-    int size = filter_instructions_by_attribute(insts, SIZE_INSTS, filtered_insts, OPCODE, opcode_val);
+    int size = filter(insts, SIZE_INSTS, filtered_insts, OPCODE, opcode_val);
 
 
-    printf("%08x,%08x,%02x\n", offset, word, opcode_val);
     if (!size)
     {
-        printf("invalid instruction for opcode %02x\n", (uint8_t) opcode_val);
-    }
-    else if (size == 1)
-    {
-        print_instruction(filtered_insts[0]);
-        char *et = filtered_insts[0].encoding_type;
-        
+        printf("invalid instruction for opcode %02x", (uint8_t) opcode_val);
     }
     else
     {
-        
-        for (int i = 0; i < size; i++)
-        {
-            print_instruction(filtered_insts[i]);
-        }
-        
         char *et = filtered_insts[0].encoding_type;
         if (strcmp(et,"R") == 0)
         {
-            decode_R(bits, opcode, filtered_insts, size);
+            decode_R(offset, bits, opcode, filtered_insts, size);
         }
         else if (strcmp(et,"I") == 0)
         {
-            decode_I(bits, opcode, filtered_insts, size);
+            decode_I(offset, bits, opcode, filtered_insts, size);
+        }
+        else if (strcmp(et,"S") == 0)
+        {
+            decode_S(offset, bits, opcode, filtered_insts, size);
+        }
+        else if (strcmp(et,"U") == 0)
+        {
+            decode_U(offset, bits, opcode, filtered_insts, size);
+        }
+        else if (strcmp(et,"S_B") == 0)
+        {
+            decode_S_B(offset, bits, opcode, filtered_insts, size);
+        }
+        else if (strcmp(et,"U_J") == 0)
+        {
+            decode_U_J(offset, bits, opcode, filtered_insts, size);
         }
     }
-
-    
     printf("\n");
     return 0;
 }
 
-int filter_instructions_by_opcode(instruction *dest, uint8_t opcode)
-{
-    switch (opcode)
-    {
-        case BRANCH: return slice_instructions(insts, dest, 0, 6);
-        case LOAD: return slice_instructions(insts, dest, 6, 11);
-        case MISC_MEM: return slice_instructions(insts, dest, 11, 12);
-        case OP_IMM: return slice_instructions(insts, dest, 12, 21);
-        case JALR: return slice_instructions(insts, dest, 21, 22);
-        case JAL: return slice_instructions(insts, dest, 22, 23);
-        case OP: return slice_instructions(insts, dest, 23, 33);
-        case STORE: return slice_instructions(insts, dest, 33, 36);
-        case AUIPC: return slice_instructions(insts, dest, 36, 37);
-        case LUI: return slice_instructions(insts, dest, 37, 38);
-        default: return 0;
-    }
-}
-
-int filter_instructions_by_attribute(instruction *src, int size_src, instruction *dest, int filter, uint8_t val)
+int filter(instruction *src, int size_src, instruction *dest, int filter, uint8_t val)
 {
     int index = 0;
     for (int i = 0; i < size_src; i++)
@@ -272,9 +257,8 @@ int filter_instructions_by_attribute(instruction *src, int size_src, instruction
     return index;
 }
 
-void decode_R(int *bits, int *opcode, instruction *insts_R, int size_insts_R)
+void decode_R(uint32_t offset, int *bits, int *opcode, instruction *insts_R, int size)
 {
-    printf("DECODE_R :\n");
     int rd_array[5];
     slice_ints(bits, rd_array, 7, 12);
     uint8_t rd = array_to_int(rd_array, 5);
@@ -295,35 +279,37 @@ void decode_R(int *bits, int *opcode, instruction *insts_R, int size_insts_R)
     slice_ints(bits, funct7_array, 25, 32);
     uint8_t funct7 = array_to_int(funct7_array, 7);
 
-    printf("funct3: %02d, funct7: %02x\n", funct3, funct7);
-    printf("real one :\n");
+    instruction final_inst;
+    bool inst_found = false;
 
-    if (size_insts_R == 1)
+    if (size == 1)
     {
-        print_instruction(insts_R[0]);
-        return;
+        final_inst = insts_R[0];
+        inst_found = true;
     }
-    instruction funct3_filtered[size_insts_R];
-    size_insts_R = filter_instructions_by_attribute(insts_R, size_insts_R, funct3_filtered, FUNCT_3, funct3);
-    printf("size: %d\n", size_insts_R);
-    if(size_insts_R == 1)
+
+    instruction f_f3[size];
+    if((size = filter(insts_R, size, f_f3, FUNCT_3, funct3)) == 1 && !inst_found)
     {
-        print_instruction(funct3_filtered[0]);
-        return;
+        final_inst = f_f3[0];
+        inst_found = true;
     }
-    instruction funct7_filtered[size_insts_R];
-    size_insts_R = filter_instructions_by_attribute(insts_R, size_insts_R, funct7_filtered, FUNCT_7, funct7);
-    printf("size: %d\n", size_insts_R);
-    if(size_insts_R == 1)
+    
+    instruction f_f7[size];
+    if((size = filter(f_f3, size, f_f7, FUNCT_7, funct7)) == 1 && !inst_found)
     {
-        print_instruction(funct7_filtered[0]);
-        return;
+        final_inst = f_f7[0];
+        inst_found = true;
     }
+
+    char name[strlen(final_inst.inst_name)];
+    to_lowercase(final_inst.inst_name, name);
+    
+    printf("%08x: %s\t\tx%d, x%d, x%d", offset, name, rd, rs1, rs2);
 }
 
-void decode_I(int *bits, int *opcode, instruction *insts_I, int size_insts_I)
+void decode_I(uint32_t offset, int *bits, int *opcode, instruction *insts_I, int size)
 {
-    printf("DECODE_I :\n");
     int rd_array[5];
     slice_ints(bits, rd_array, 7, 12);
     uint8_t rd = array_to_int(rd_array, 5);
@@ -340,21 +326,174 @@ void decode_I(int *bits, int *opcode, instruction *insts_I, int size_insts_I)
     slice_ints(bits, imm_array, 20, 31);
     uint8_t imm = array_to_int(imm_array, 11);
 
-    printf("funct3: %02d\n", funct3);
-    printf("real one :\n");
+    instruction final_inst;
+    bool inst_found = false;
 
-    if (size_insts_I == 1)
+    if (size == 1)
     {
-        print_instruction(insts_I[0]);
+        final_inst = insts_I[0];
+        inst_found = true;
+    }
+
+    instruction f_f3[size];
+    if((size = filter(insts_I, size, f_f3, FUNCT_3, funct3)) == 1 && !inst_found)
+    {
+        final_inst = f_f3[0];
+        inst_found = true;
+    }
+    
+    if(!inst_found)
+    {
+        printf("Nothing found\n");
         return;
     }
-    instruction funct3_filtered[size_insts_I];
-    size_insts_I = filter_instructions_by_attribute(insts_I, size_insts_I, funct3_filtered, FUNCT_3, funct3);
-    if(size_insts_I == 1)
+
+    char name[strlen(final_inst.inst_name)];
+    to_lowercase(final_inst.inst_name, name);
+
+    printf("%08x: %s\t\tx%d, x%d, %d", offset, name, rd, rs1, imm);
+}
+
+void decode_S(uint32_t offset, int *bits, int *opcode, instruction *insts_S, int size)
+{
+    int imm_1_array[5];
+    slice_ints(bits, imm_1_array, 7, 12);
+    uint8_t imm_1 = array_to_int(imm_1_array, 5);
+
+    int funct3_array[3];
+    slice_ints(bits, funct3_array, 12, 15);
+    uint8_t funct3 = array_to_int(funct3_array, 3);
+
+    int rs1_array[5];
+    slice_ints(bits, rs1_array, 15, 20);
+    uint8_t rs1 = array_to_int(rs1_array, 5);
+
+    int rs2_array[5];
+    slice_ints(bits, rs2_array, 20, 25);
+    uint8_t rs2 = array_to_int(rs2_array, 5);
+
+    int imm_2_array[7];
+    slice_ints(bits, imm_2_array, 25, 32);
+    uint8_t imm_2 = array_to_int(imm_2_array, 7);
+
+    uint16_t imm = imm_2 << 5 | imm_1;
+
+    instruction final_inst;
+    bool inst_found = false;
+
+    if (size == 1)
     {
-        print_instruction(funct3_filtered[0]);
-        return;
+        final_inst = insts_S[0];
+        inst_found = true;
     }
+
+    instruction f_f3[size];
+    if((size = filter(insts_S, size, f_f3, FUNCT_3, funct3)) == 1 && !inst_found)
+    {
+        final_inst = f_f3[0];
+        inst_found = true;
+    }
+
+    char name[strlen(final_inst.inst_name)];
+    to_lowercase(final_inst.inst_name, name);
+
+    printf("%08x: %s\t\tx%d, x%d, %d", offset, name, rs1, rs2, imm);
+}
+
+void decode_U(uint32_t offset, int *bits, int *opcode, instruction *insts_U, int size)
+{
+    int rd_array[5];
+    slice_ints(bits, rd_array, 7, 12);
+    uint8_t rd = array_to_int(rd_array, 5);
+
+    int imm_array[19];
+    slice_ints(bits, imm_array, 12, 31);
+    uint32_t imm = array_to_int(imm_array, 19);
+
+    char name[strlen(insts_U->inst_name)];
+    to_lowercase(insts_U->inst_name, name);
+
+    printf("%08x: %s\t\tx%d, %d", offset, name, rd, imm);
+}
+
+void decode_S_B(uint32_t offset, int *bits, int *opcode, instruction *insts_S, int size)
+{
+    int imm_1_array[1];
+    slice_ints(bits, imm_1_array, 7, 8);
+    uint8_t imm_1 = array_to_int(imm_1_array, 1);
+
+    int imm_2_array[4];
+    slice_ints(bits, imm_2_array, 8, 12);
+    uint8_t imm_2 = array_to_int(imm_2_array, 4);
+
+    int funct3_array[3];
+    slice_ints(bits, funct3_array, 12, 15);
+    uint8_t funct3 = array_to_int(funct3_array, 3);
+
+    int rs1_array[5];
+    slice_ints(bits, rs1_array, 15, 20);
+    uint8_t rs1 = array_to_int(rs1_array, 5);
+
+    int rs2_array[5];
+    slice_ints(bits, rs2_array, 20, 25);
+    uint8_t rs2 = array_to_int(rs2_array, 5);
+
+    int imm_3_array[6];
+    slice_ints(bits, imm_3_array, 25, 31);
+    uint8_t imm_3 = array_to_int(imm_3_array, 6);
+
+    int imm_4_array[1];
+    slice_ints(bits, imm_4_array, 31, 32);
+    uint8_t imm_4 = array_to_int(imm_4_array, 1);
+    
+    uint16_t imm = imm_4 << 11 | imm_3 << 5 | imm_2 << 1 | imm_1;
+
+    instruction final_inst;
+    bool inst_found = false;
+
+    if (size == 1)
+    {
+        final_inst = insts_S[0];
+        inst_found = true;
+    }
+
+    instruction f_f3[size];
+    if((size = filter(insts_S, size, f_f3, FUNCT_3, funct3)) == 1 && !inst_found)
+    {
+        final_inst = f_f3[0];
+        inst_found = true;
+    }
+
+    char name[strlen(final_inst.inst_name)];
+    to_lowercase(final_inst.inst_name, name);
+
+    printf("%08x: %s\t\tx%d, x%d, %d", offset, name, rs1, rs2, imm);
+}
+
+void decode_U_J(uint32_t offset, int *bits, int *opcode, instruction *insts_U, int size)
+{
+    int imm_1_array[8];
+    slice_ints(bits, imm_1_array, 12, 20);
+    uint32_t imm_1 = array_to_int(imm_1_array, 8);
+
+    int imm_2_array[1];
+    slice_ints(bits, imm_2_array, 20, 21);
+    uint32_t imm_2 = array_to_int(imm_2_array, 1);
+    
+    int imm_3_array[10];
+    slice_ints(bits, imm_3_array, 21, 31);
+    uint32_t imm_3 = array_to_int(imm_3_array, 10);
+
+    int imm_4_array[1];
+    slice_ints(bits, imm_4_array, 31, 32);
+    uint32_t imm_4 = array_to_int(imm_4_array, 1);
+
+    uint32_t imm = imm_4 << 24 | imm_3 << 14 | imm_2 << 5 | imm_1;
+
+    char name[strlen(insts_U->inst_name)];
+    to_lowercase(insts_U->inst_name, name);
+
+    printf("%08x: %s\t\t%d", offset, name, imm);
 }
 
 void uint32_t_to_array(uint32_t word, int bits[])
@@ -406,4 +545,13 @@ int slice_ints(int *src, int *dest, int start, int end)
         dest[i - start] = src[i];
     }
     return end - start;
+}
+
+void to_lowercase(char *string, char *lowercase)
+{
+    for(int i = 0; i <= strlen(string); i++)
+    {
+        lowercase[i] = string[i] + 32;
+    }
+    lowercase[strlen(string)] = '\0';
 }
