@@ -1,0 +1,178 @@
+#include <stdio.h>
+#include <stdbool.h>
+#include <string.h>
+#include <stdint.h>
+
+void decode_I(uint32_t offset, uint32_t word, instruction *insts_I, int size, riscv_cpu *state, char *memory);
+void addi(riscv_cpu *state, int rd, int rs1, int imm);
+void lb(riscv_cpu *state, int rd, int rs1, int imm, char *memory);
+void lh(riscv_cpu *state, int rd, int rs1, int imm, char *memory);
+void lw(riscv_cpu *state, int rd, int rs1, int imm, char *memory);
+void lbu(riscv_cpu *state, int rd, int rs1, int imm, char *memory);
+void lh(riscv_cpu *state, int rd, int rs1, int imm, char *memory);
+void fence(riscv_cpu *state, int rd, int rs1, int imm);
+void pause(riscv_cpu *state, int rd, int rs1, int imm);
+void slti(riscv_cpu *state, int rd, int rs1, int imm);
+void xori(riscv_cpu *state, int rd, int rs1, int imm);
+void ori(riscv_cpu *state, int rd, int rs1, int imm);
+void andi(riscv_cpu *state, int rd, int rs1, int imm);
+void slli(riscv_cpu *state, int rd, int rs1, int imm);
+void srli(riscv_cpu *state, int rd, int rs1, int imm);
+void srai(riscv_cpu *state, int rd, int rs1, int imm);
+void jalr(riscv_cpu *state, int rd, int rs1, int imm);
+void ecall(riscv_cpu *state, int rd, int rs1, int imm);
+void ebreak(riscv_cpu *state, int rd, int rs1, int imm);
+
+
+
+void decode_I(uint32_t offset, uint32_t word, instruction *insts_I, int size, riscv_cpu *state, char *memory)
+{
+    uint8_t rd = (word >> 7) & 0x1f;
+    uint8_t funct3 = (word >> 12) & 0x7;
+    uint8_t rs1 = (word >> 15) & 0x1f;
+    uint8_t imm = (word >> 20) & 0x7ff;
+    uint8_t funct7 = (word >> 25) & 0x7f;
+
+    instruction final_inst;
+    bool inst_found = false;
+
+    if (size == 1)
+    {
+        final_inst = insts_I[0];
+        inst_found = true;
+    }
+
+    instruction f_f3[size];
+    if((size = filter(insts_I, size, f_f3, FUNCT_3, funct3)) == 1 && !inst_found)
+    {
+        final_inst = f_f3[0];
+        inst_found = true;
+    }
+    
+
+    instruction f_f7[size];
+    if((size = filter(f_f3, size, f_f7, FUNCT_7, funct7)) == 1 && !inst_found)
+    {
+        final_inst = f_f7[0];
+        inst_found = true;
+    }
+
+    char *name = final_inst.inst_name;
+
+    printf("%08x: %s", offset, name);
+    if(strcmp(name, "ebreak"))
+    {
+        printf("\t\tx%d, x%d, %d\t// 0x%x", rd, rs1, imm, imm);
+    }
+
+    
+    if (strcmp(name,"addi") == 0)
+    {
+        addi(state, rd, rs1, imm);
+    }
+    else if (strcmp(name,"lb") == 0)
+    {
+        lb(state, rd, rs1, imm, memory);
+    }
+    else if (strcmp(name,"lh") == 0)
+    {
+        lh(state, rd, rs1, imm, memory);
+    }
+    else if (strcmp(name,"lw") == 0)
+    {
+        lw(state, rd, rs1, imm, memory);
+    }
+    else if (strcmp(name,"lbu") == 0)
+    {
+        lbu(state, rd, rs1, imm, memory);
+    }
+    else if (strcmp(name,"lhu") == 0)
+    {
+        lhu(state, rd, rs1, imm, memory);
+    }
+    else if (strcmp(name,"fence") == 0)
+    {
+        
+    }
+}
+
+void addi(riscv_cpu *state, int rd, int rs1, int imm)
+{
+    state->regs[rd] = state->regs[rs1] + imm;
+}
+
+void lb(riscv_cpu *state, int rd, int rs1, int imm, char *memory) {
+    state->regs[rd] = (signed) (memory[state->regs[rs1] + imm] & 0x7f);
+}
+
+void lh(riscv_cpu *state, int rd, int rs1, int imm, char *memory) {
+    state->regs[rd] = (signed) (memory[state->regs[rs1] + imm] & 0x7ff);
+}
+
+void lw(riscv_cpu *state, int rd, int rs1, int imm, char *memory) {
+    state->regs[rd] = (signed) (memory[state->regs[rs1] + imm]);
+}
+
+void lbu(riscv_cpu *state, int rd, int rs1, int imm, char *memory) {
+    state->regs[rd] = (unsigned) (memory[state->regs[rs1] + imm] & 0x7f);
+}
+
+void lhu(riscv_cpu *state, int rd, int rs1, int imm, char *memory) {
+    state->regs[rd] = (unsigned) (memory[state->regs[rs1] + imm] & 0x7ff);
+}
+
+void slti(riscv_cpu *state, int rd, int rs1, int imm)
+{
+    state->regs[rd] = ((signed) state->regs[rs1]) < ((signed) imm);
+}
+
+void sltiu(riscv_cpu *state, int rd, int rs1, int imm)
+{
+    state->regs[rd] = ((unsigned) state->regs[rs1]) < ((unsigned) imm);
+}
+
+void xori(riscv_cpu *state, int rd, int rs1, int imm)
+{
+    state->regs[rd] = state->regs[rs1] ^ imm;
+}
+
+void ori(riscv_cpu *state, int rd, int rs1, int imm)
+{
+    state->regs[rd] = state->regs[rs1] | imm;
+}
+
+void andi(riscv_cpu *state, int rd, int rs1, int imm)
+{
+    state->regs[rd] = state->regs[rs1] & imm;
+}
+
+void slli(riscv_cpu *state, int rd, int rs1, int imm)
+{
+    state->regs[rd] = state->regs[rs1] << imm;
+}
+
+void srli(riscv_cpu *state, int rd, int rs1, int imm)
+{
+    state->regs[rd] = (unsigned) (state->regs[rs1] >> imm);
+}
+
+void srai(riscv_cpu *state, int rd, int rs1, int imm)
+{
+    state->regs[rd] = (signed) (state->regs[rs1] >> imm);
+}
+
+void jalr(riscv_cpu *state, int rd, int rs1, int imm)
+{
+    state->regs[rd] = state->pc + 4;
+    state->pc = state->regs[rs1] + imm;
+}
+
+void ecall(riscv_cpu *state, int rd, int rs1, int imm)
+{
+
+}
+
+void ebreak(riscv_cpu *state, int rd, int rs1, int imm)
+{
+    // a faire plus tard
+}
