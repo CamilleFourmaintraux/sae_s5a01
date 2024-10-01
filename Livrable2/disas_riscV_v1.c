@@ -151,14 +151,34 @@ void disassemble_u_type(uint32_t instruction, size_t offset) {
 
 // Désassemble une instruction de type U_J (jal)
 void disassemble_uj_type(uint32_t instruction, size_t offset) {
+    /*
     uint8_t rd = (instruction >> 7) & 0x1F;
     uint32_t imm_1 = (instruction >> 12) & 0xff;
     uint32_t imm_2 = (instruction >> 20) & 0x1;
     uint32_t imm_3 = (instruction >> 21) & 0x2ff;
     uint32_t imm_4 = (instruction >> 31) & 0x1;
     uint32_t imm = imm_4 << 24 | imm_3 << 14 | imm_2 << 5 | imm_1;
-   
-    const char *mnemonic = get_instruction_name(get_opcode(instruction));
+    */
+    // Extraction des champs de l'instruction U_J
+    uint32_t opcode = instruction & 0x7F;          // bits [6:0]
+    uint32_t rd = (instruction >> 7) & 0x1F;       // bits [11:7]
+    
+    // Extraction des différents fragments de l'immédiat
+    uint32_t imm20 = (instruction >> 31) & 0x1;    // bit [31]
+    uint32_t imm10_1 = (instruction >> 21) & 0x3FF; // bits [30:21]
+    uint32_t imm11 = (instruction >> 20) & 0x1;    // bit [20]
+    uint32_t imm19_12 = (instruction >> 12) & 0xFF; // bits [19:12]
+    
+    // Reconstruction du décalage immédiat signé (21 bits)
+    int32_t imm = (imm20 << 20) | (imm19_12 << 12) | (imm11 << 11) | (imm10_1 << 1);
+    
+    // Étendre le signe pour obtenir un offset signé 32 bits
+    if (imm20) {
+        imm |= 0xFFE00000;  // Si imm[20] est 1, alors on propage le signe sur les 21 bits
+    }
+
+    // Afficher les informations décodées
+    const char *mnemonic = get_instruction_name(opcode);
     printf("%08zx: %s x%d, %d // 0x%x\n", offset, mnemonic, rd, imm, imm);
 }
 
