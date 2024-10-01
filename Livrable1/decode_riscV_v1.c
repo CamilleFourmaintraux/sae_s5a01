@@ -65,9 +65,7 @@ void decode_file(const char *filename, FILE *output_file){
     size_t offset=0;
 
     while (fread(&instruction, sizeof(instruction), 1 , input_file)==1){
-        printf("instruction : %u\n",instruction);
         uint8_t opcode = get_opcode(instruction);
-        printf("opcode : %u\n",opcode);
         const char *instruction_name = get_instruction_name(opcode);
         const char *encoding = get_instruction_encoding(instruction_name);
         
