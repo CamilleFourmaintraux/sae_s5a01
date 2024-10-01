@@ -3,7 +3,7 @@
 #include <string.h>
 #include <stdint.h>
 
-void decode_R(uint32_t offset, uint32_t word, instruction *insts_R, int size);
+void execute_R(uint32_t offset, uint32_t word, instruction *insts_R, int size, riscv_cpu *state);
 void add(riscv_cpu *state, int rd, int rs1, int rs2);
 void slt(riscv_cpu *state, int rd, int rs1, int rs2);
 void sltu(riscv_cpu *state, int rd, int rs1, int rs2);
@@ -16,7 +16,7 @@ void sra(riscv_cpu *state, int rd, int rs1, int rs2);
 void sub(riscv_cpu *state, int rd, int rs1, int rs2);
 
 
-void decode_R(uint32_t offset, uint32_t word, instruction *insts_R, int size)
+void execute_R(uint32_t offset, uint32_t word, instruction *insts_R, int size, riscv_cpu *state)
 {
     uint8_t rd = (word >> 7) & 0x1f;
     uint8_t funct3 = (word >> 12) & 0x3;
@@ -50,6 +50,47 @@ void decode_R(uint32_t offset, uint32_t word, instruction *insts_R, int size)
     char *name = final_inst.inst_name;
     
     printf("%08x: %s\t\tx%d, x%d, x%d", offset, name, rd, rs1, rs2);
+
+    if (strcmp(name,"add") == 0)
+    {
+        add(state, rd, rs1, rs2);
+    }
+    else if (strcmp(name,"slt") == 0)
+    {
+        slt(state, rd, rs1, rs2);
+    }
+    else if (strcmp(name,"sltu") == 0)
+    {
+        sltu(state, rd, rs1, rs2);
+    }
+    else if (strcmp(name,"and") == 0)
+    {
+        _and(state, rd, rs1, rs2);
+    }
+    else if (strcmp(name,"or") == 0)
+    {
+        _or(state, rd, rs1, rs2);
+    }
+    else if (strcmp(name,"xor") == 0)
+    {
+        _xor(state, rd, rs1, rs2);
+    }
+    else if (strcmp(name,"sll") == 0)
+    {
+        sll(state, rd, rs1, rs2);
+    }
+    else if (strcmp(name,"srl") == 0)
+    {
+        srl(state, rd, rs1, rs2);
+    }
+    else if (strcmp(name,"sra") == 0)
+    {
+        sra(state, rd, rs1, rs2);
+    }
+    else if (strcmp(name,"sub") == 0)
+    {
+        sub(state, rd, rs1, rs2);
+    }
 }
 
 void add(riscv_cpu *state, int rd, int rs1, int rs2)

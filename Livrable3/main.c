@@ -17,16 +17,20 @@ typedef struct riscv_cpu
 #include "decode_S_B.c"
 #include "decode_U_J.c"
 
-int decode_riscv(const char *binary_file);
-int read_32b(const uint32_t word, uint32_t offset);
+int execute_riscv(const char *binary_file, int reset_addr, int memory_size);
+int read_32b(const uint32_t word);
 void emu_loop(struct riscv_cpu *state, char *memoire);
 
 #define DESC "Un décodeur d'instruction RISC-V RV32I\n\
-Utilisation: decode_riscv [OPTIONS] FICHIER_BIN\n\
+Utilisation: decode_riscv [OPTIONS] FICHIER_BIN ADRESSE_RESET [MEMOIRE]\n\
 Arguments:\n\
 \tFICHIER_BIN Un fichier au format binaire contenant les instructions à décoder\n\
+\tADRESSE_RESET Une adresse mémoire dé départ pour l'exécution du programme\n\
+\tMEMOIRE Taille de la mémoire (512 par défaut)\n\
 Options:\n\
 \t--help -h Affiche ce message d'aide\n"
+
+#define DEFAULT_MEMORY_SIZE 512;
 
 int main(int argc, char const *argv[])
 {
@@ -53,12 +57,19 @@ int main(int argc, char const *argv[])
     }
     else
     {
-        return decode_riscv(argv[1]);
+        const char *file = argv[1];
+        const int reset_addr = argv[2][0];
+        int memory_size = argc == 4 ? argv[3][0] : DEFAULT_MEMORY_SIZE;
+        
+        riscv_cpu *state = malloc(sizeof(riscv_cpu));
+        state->pc = reset_addr;
+        const char memory[memory_size * 1024];
+        free(state);
     }
     return 0;
 }
 
-int decode_riscv(const char *binary_file_name)
+int execute_riscv(const char *binary_file_name, int reset_addr, int memory_size)
 {
     FILE *file = fopen(binary_file_name, "rb");
     if (file == NULL)
@@ -67,19 +78,18 @@ int decode_riscv(const char *binary_file_name)
         return -1;
     }
     uint32_t word;
-    uint32_t offset = 0;
     while (fread(&word, sizeof(uint32_t), 1, file) == 1)
     {
-        read_32b(word, offset);
-        offset += 4;
+        read_32b(word);
     }
     fclose(file);
     return 0;
 }
 
-int read_32b(const uint32_t word, uint32_t offset)
+int read_32b(const uint32_t word)
 {
     uint8_t opcode_val = word & 0x7f;
+    uint32_t offset = 0x05;
 
     // get instructions list by opcode
     instruction filtered_insts[SIZE_INSTS];

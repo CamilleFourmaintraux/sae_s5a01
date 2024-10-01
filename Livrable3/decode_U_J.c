@@ -3,10 +3,10 @@
 #include <string.h>
 #include <stdint.h>
 
-void decode_U_J(uint32_t offset, uint32_t word, instruction *insts_U, int size);
+void execute_U_J(uint32_t offset, uint32_t word, instruction *insts_U, int size);
 void jal(riscv_cpu *state, int rd, int rs1, int imm);
 
-void decode_U_J(uint32_t offset, uint32_t word, instruction *insts_U, int size)
+void execute_U_J(uint32_t offset, uint32_t word, instruction *insts_U, int size)
 {
     uint8_t rd = (word >> 7) & 0x1f;
     uint32_t imm_1 = (word >> 12) & 0xff;

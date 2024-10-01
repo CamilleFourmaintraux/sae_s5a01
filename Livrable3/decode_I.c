@@ -3,16 +3,17 @@
 #include <string.h>
 #include <stdint.h>
 
-void decode_I(uint32_t offset, uint32_t word, instruction *insts_I, int size, riscv_cpu *state, char *memory);
+void execute_I(uint32_t offset, uint32_t word, instruction *insts_I, int size, riscv_cpu *state, char *memory);
 void addi(riscv_cpu *state, int rd, int rs1, int imm);
 void lb(riscv_cpu *state, int rd, int rs1, int imm, char *memory);
 void lh(riscv_cpu *state, int rd, int rs1, int imm, char *memory);
 void lw(riscv_cpu *state, int rd, int rs1, int imm, char *memory);
 void lbu(riscv_cpu *state, int rd, int rs1, int imm, char *memory);
-void lh(riscv_cpu *state, int rd, int rs1, int imm, char *memory);
+void lhu(riscv_cpu *state, int rd, int rs1, int imm, char *memory);
 void fence(riscv_cpu *state, int rd, int rs1, int imm);
 void pause(riscv_cpu *state, int rd, int rs1, int imm);
 void slti(riscv_cpu *state, int rd, int rs1, int imm);
+void sltiu(riscv_cpu *state, int rd, int rs1, int imm);
 void xori(riscv_cpu *state, int rd, int rs1, int imm);
 void ori(riscv_cpu *state, int rd, int rs1, int imm);
 void andi(riscv_cpu *state, int rd, int rs1, int imm);
@@ -25,7 +26,7 @@ void ebreak(riscv_cpu *state, int rd, int rs1, int imm);
 
 
 
-void decode_I(uint32_t offset, uint32_t word, instruction *insts_I, int size, riscv_cpu *state, char *memory)
+void execute_I(uint32_t offset, uint32_t word, instruction *insts_I, int size, riscv_cpu *state, char *memory)
 {
     uint8_t rd = (word >> 7) & 0x1f;
     uint8_t funct3 = (word >> 12) & 0x7;
@@ -92,7 +93,55 @@ void decode_I(uint32_t offset, uint32_t word, instruction *insts_I, int size, ri
     }
     else if (strcmp(name,"fence") == 0)
     {
-        
+        // do nothing
+    }
+    else if (strcmp(name,"pause") == 0)
+    {
+        // do nothing
+    }
+    else if (strcmp(name,"slti") == 0)
+    {
+        slti(state, rd, rs1, imm);
+    }
+    else if (strcmp(name,"sltiu") == 0)
+    {
+        sltiu(state, rd, rs1, imm);
+    }
+    else if (strcmp(name,"xori") == 0)
+    {
+        xori(state, rd, rs1, imm);
+    }
+    else if (strcmp(name,"ori") == 0)
+    {
+        ori(state, rd, rs1, imm);
+    }
+    else if (strcmp(name,"andi") == 0)
+    {
+        andi(state, rd, rs1, imm);
+    }
+    else if (strcmp(name,"slli") == 0)
+    {
+        slli(state, rd, rs1, imm);
+    }
+    else if (strcmp(name,"srli") == 0)
+    {
+        srli(state, rd, rs1, imm);
+    }
+    else if (strcmp(name,"srai") == 0)
+    {
+        srai(state, rd, rs1, imm);
+    }
+    else if (strcmp(name,"jalr") == 0)
+    {
+        jalr(state, rd, rs1, imm);
+    }
+    else if (strcmp(name,"ecall") == 0)
+    {
+        // do nothing
+    }
+    else if (strcmp(name,"ebreak") == 0)
+    {
+        // go to debug mode
     }
 }
 
@@ -165,14 +214,4 @@ void jalr(riscv_cpu *state, int rd, int rs1, int imm)
 {
     state->regs[rd] = state->pc + 4;
     state->pc = state->regs[rs1] + imm;
-}
-
-void ecall(riscv_cpu *state, int rd, int rs1, int imm)
-{
-
-}
-
-void ebreak(riscv_cpu *state, int rd, int rs1, int imm)
-{
-    // a faire plus tard
 }

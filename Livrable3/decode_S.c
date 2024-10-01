@@ -3,13 +3,13 @@
 #include <string.h>
 #include <stdint.h>
 
-void decode_S(uint32_t offset, uint32_t word, instruction *insts_S, int size);
+void execute_S(uint32_t offset, uint32_t word, instruction *insts_S, int size, riscv_cpu *state, char *memory);
 void sb(riscv_cpu *state, int rs1, int rs2, int imm, char *memory);
 void sh(riscv_cpu *state, int rs1, int rs2, int imm, char *memory);
 void sw(riscv_cpu *state, int rs1, int rs2, int imm, char *memory);
 
 
-void decode_S(uint32_t offset, uint32_t word, instruction *insts_S, int size)
+void execute_S(uint32_t offset, uint32_t word, instruction *insts_S, int size, riscv_cpu *state, char *memory)
 {
     uint8_t imm_1 = (word >> 7) & 0x1f;
     uint8_t funct3 = (word >> 12) & 0xef;
@@ -38,6 +38,20 @@ void decode_S(uint32_t offset, uint32_t word, instruction *insts_S, int size)
     char *name = final_inst.inst_name;
 
     printf("%08x: %s\t\tx%d, x%d, %d\t// 0x%x", offset, name, rs1, rs2, imm, imm);
+
+    
+    if (strcmp(name,"sb") == 0)
+    {
+        sb(state, rs1, rs2, imm, memory);
+    }
+    else if (strcmp(name,"sh") == 0)
+    {
+        sh(state, rs1, rs2, imm, memory);
+    }
+    else if (strcmp(name,"sw") == 0)
+    {
+        sw(state, rs1, rs2, imm, memory);
+    }
 }
 
 void sb(riscv_cpu *state, int rs1, int rs2, int imm, char *memory)

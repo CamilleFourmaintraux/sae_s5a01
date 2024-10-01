@@ -7,9 +7,9 @@ void lui(riscv_cpu *state, int rd, int imm);
 void auipc(riscv_cpu *state, int rd, int imm);
 
 
-void decode_U(uint32_t offset, uint32_t word, instruction *insts_U, int size);
+void execute_U(uint32_t offset, uint32_t word, instruction *insts_U, int size, riscv_cpu *state);
 
-void decode_U(uint32_t offset, uint32_t word, instruction *insts_U, int size)
+void execute_U(uint32_t offset, uint32_t word, instruction *insts_U, int size, riscv_cpu *state)
 {
     // int rd_array[5];
     // slice_ints(bits, rd_array, 7, 12);
@@ -24,6 +24,15 @@ void decode_U(uint32_t offset, uint32_t word, instruction *insts_U, int size)
     char *name = insts_U->inst_name;
 
     printf("%08x: %s\t\tx%d, %d\t// 0x%x", offset, name, rd, imm, imm);
+
+    if (strcmp(name,"lui") == 0)
+    {
+        lui(state, rd, imm);
+    }
+    else if (strcmp(name,"auipc") == 0)
+    {
+        auipc(state, rd, imm);
+    }
 }
 
 void lui(riscv_cpu *state, int rd, int imm)
