@@ -185,7 +185,7 @@ int read_32b(const uint32_t word, uint32_t offset)
 
     if (!size)
     {
-        printf("invalid instruction for opcode %02x", (uint8_t) opcode_val);
+        printf("Intruction 0x%08x is not supported for word %08x at offset %08x ", word, word, offset);
     }
     else
     {
