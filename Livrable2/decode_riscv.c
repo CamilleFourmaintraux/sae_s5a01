@@ -114,7 +114,7 @@ int main(int argc, char const *argv[])
     {
         printf("error : invalid parameter.\n");
         printf(DESC);
-        return -1;
+        return EXIT_FAILURE;
     }
     const char *arg = argv[1];
     if (arg[0] == '-')
@@ -122,13 +122,13 @@ int main(int argc, char const *argv[])
         if (strcmp("-h", arg) == 0 || strcmp("--help", arg) == 0)
         {
             printf(DESC);
-            return 0;
+            return EXIT_SUCCESS;
         }
         else
         {
             printf("error : invalid parameter \"%s\".\n", arg);
             printf(DESC);
-            return -1;
+            return EXIT_FAILURE;
         }
     }
     else
@@ -142,7 +142,7 @@ int main(int argc, char const *argv[])
         print_instruction(insts[i]);
     } */
 
-    return 0;
+    return EXIT_SUCCESS;
 }
 
 void print_instruction(instruction inst)
@@ -160,8 +160,8 @@ int decode_riscv(const char *binary_file_name)
     FILE *file = fopen(binary_file_name, "rb");
     if (file == NULL)
     {
-        perror("error_opening_file");
-        return -1;
+        perror("error : Cannot open this file");
+        return EXIT_FAILURE;
     }
     uint32_t word;
     uint32_t offset = 0;
@@ -171,7 +171,7 @@ int decode_riscv(const char *binary_file_name)
         offset += 4;
     }
     fclose(file);
-    return 0;
+    return EXIT_SUCCESS;
 }
 
 int read_32b(const uint32_t word, uint32_t offset)
@@ -216,7 +216,7 @@ int read_32b(const uint32_t word, uint32_t offset)
         }
     }
     printf("\n");
-    return 0;
+    return EXIT_SUCCESS;
 }
 
 int filter(instruction *src, int size_src, instruction *dest, int filter, uint8_t val)
