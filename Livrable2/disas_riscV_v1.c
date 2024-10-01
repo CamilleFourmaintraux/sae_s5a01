@@ -5,13 +5,6 @@
 
 #define UNKNOW_VALUE "UNKNOWN"
 
-// Déclaration des registres
-const char* registers[] = {
-    "x0", "x1", "x2", "x3", "x4", "x5", "x6", "x7", "x8", "x9",
-    "x10", "x11", "x12", "x13", "x14", "x15", "x16", "x17", "x18", "x19",
-    "x20", "x21", "x22", "x23", "x24", "x25", "x26", "x27", "x28", "x29",
-    "x30", "x31"
-};
 
 // Structure contenant les informations d'une instruction RISC-V
 typedef struct {
@@ -102,36 +95,100 @@ void disassemble_r_type(uint32_t instruction, size_t offset) {
     else if (funct3 == 6) mnemonic = "or";
     else if (funct3 == 7) mnemonic = "and";
    
-    printf("%08zx: %s %s, %s, %s\n", offset, mnemonic, registers[rd], registers[rs1], registers[rs2]);
+    printf("%08zx: %s x%d, x%d, x%d\n", offset, mnemonic, rd, rs1, rs2);
 }
 
 // Désassemble une instruction de type I
 void disassemble_i_type(uint32_t instruction, size_t offset) {
     uint8_t funct3 = get_funct3(instruction);
+    uint8_t funct7 = get_funct7(instruction);
     uint8_t rd = (instruction >> 7) & 0x1F;
     uint8_t rs1 = (instruction >> 15) & 0x1F;
     int32_t imm = get_imm_i(instruction);
-   
+
+    uint8_t opcode = get_opcode(instruction);
+
     const char *mnemonic = "UNKNOWN";
+
+    if (opcode==19){
+        if (funct3 == 0) mnemonic = "addi";
+        else if (funct3 == 1) mnemonic = "slli";
+        else if (funct3 == 2) mnemonic = "slti";
+        else if (funct3 == 3) mnemonic = "sltiu";
+        else if (funct3 == 4) mnemonic = "xori";
+        else if (funct3 == 6) mnemonic = "ori";
+        else if (funct3 == 7) mnemonic = "andi";
+        else if (funct3 == 5 && funct7 == 0x00) mnemonic = "srli";
+        else if (funct3 == 5 && funct7 == 0x20) mnemonic = "srai";
+    }
+    else if (opcode==3){
+        if (funct3 == 0) mnemonic = "lb";
+        else if (funct3 == 1) mnemonic = "lh";
+        else if (funct3 == 2) mnemonic = "lw";
+        else if (funct3 == 4) mnemonic = "lbu";
+        else if (funct3 == 5) mnemonic = "lhu";
+    }
+    else if (opcode==15) mnemonic = "fence";
+    else if (opcode==103) mnemonic = "jalr";
+    else if (opcode==115){
+        mnemonic = "ebreak";
+        printf("%08zx: %s\n", offset, mnemonic);
+        return;
+    };
    
-    if (funct3 == 0) mnemonic = "addi";
-    else if (funct3 == 2) mnemonic = "slti";
-    else if (funct3 == 3) mnemonic = "sltiu";
-    else if (funct3 == 4) mnemonic = "xori";
-    else if (funct3 == 6) mnemonic = "ori";
-    else if (funct3 == 7) mnemonic = "andi";
-   
-    printf("%08zx: %s %s, %s, %d // 0x%x\n", offset, mnemonic, registers[rd], registers[rs1], imm, imm);
+    printf("%08zx: %s x%d, x%d, %d // 0x%x\n", offset, mnemonic, rd, rs1, imm, imm);
 }
 
 // Désassemble une instruction de type U (lui et auipc)
 void disassemble_u_type(uint32_t instruction, size_t offset) {
-    uint8_t rd = (instruction >> 7) & 0x1F;
+   uint8_t rd = (instruction >> 7) & 0x1F;
     int32_t imm = instruction & 0xFFFFF000;
    
     const char *mnemonic = (get_opcode(instruction) == 0x37) ? "lui" : "auipc";
    
-    printf("%08zx: %s %s, %d // 0x%x\n", offset, mnemonic, registers[rd], imm, imm);
+    printf("%08zx: %s x%d, %d // 0x%x\n", offset, mnemonic, rd, imm, imm);
+}
+
+// Désassemble une instruction de type U_J (jal)
+void disassemble_uj_type(uint32_t instruction, size_t offset) {
+    uint8_t rd = (instruction >> 7) & 0x1F;
+    uint32_t imm_1 = (instruction >> 12) & 0xff;
+    uint32_t imm_2 = (instruction >> 20) & 0x1;
+    uint32_t imm_3 = (instruction >> 21) & 0x2ff;
+    uint32_t imm_4 = (instruction >> 31) & 0x1;
+    uint32_t imm = imm_4 << 24 | imm_3 << 14 | imm_2 << 5 | imm_1;
+   
+    const char *mnemonic = get_instruction_name(get_opcode(instruction));
+    printf("%08zx: %s x%d, %d // 0x%x\n", offset, mnemonic, rd, imm, imm);
+}
+
+// Désassemble une instruction de type S_B
+void disassemble_s_type(uint32_t instruction, size_t offset) {
+    uint8_t imm_1 = (instruction >> 7) & 0x1f;
+    uint8_t rs1 = (instruction >> 15) & 0x1f;
+    uint8_t rs2 = (instruction >> 20) & 0x1f;
+    uint8_t imm_2 = (instruction >> 25) & 0x7f;
+    uint16_t imm = (imm_2 << 5) | imm_1;
+   
+    const char *mnemonic = get_instruction_name(get_opcode(instruction));
+   
+    printf("%08zx: %s x%d, x%d, %d // 0x%x\n", offset, mnemonic, rs1, rs2, imm, imm);
+}
+
+// Désassemble une instruction de type S_B
+void disassemble_sb_type(uint32_t instruction, size_t offset) {
+    uint8_t imm_1 = (instruction >> 7) & 0x1;
+    uint8_t imm_2 = (instruction >> 8) & 0xf;
+    uint8_t rs1 = (instruction >> 15) & 0x1f;
+    uint8_t rs2 = (instruction >> 20) & 0x1f;
+    uint8_t imm_3 = (instruction >> 25) & 0x2f;
+    uint8_t imm_4 = (instruction >> 31) & 0x1;
+    uint16_t imm = (imm_4 << 11) | (imm_3 << 5) | (imm_2 << 1) | imm_1;
+
+   
+    const char *mnemonic = get_instruction_name(get_opcode(instruction));
+   
+    printf("%08zx: %s x%d, x%d, %d // 0x%x\n", offset, mnemonic, rs1, rs2, imm, imm);
 }
 
 // Fonction principale de désassemblage du fichier
@@ -155,15 +212,35 @@ void disassemble_file(const char *filename) {
             disassemble_i_type(instruction, offset);
         } else if (strcmp(encoding, "U") == 0) {
             disassemble_u_type(instruction, offset);
+        } else if (strcmp(encoding, "U_J") == 0) {
+            disassemble_uj_type(instruction, offset);
+        } else if (strcmp(encoding, "S") == 0) {
+            disassemble_s_type(instruction, offset);
+        } else if (strcmp(encoding, "S_B") == 0) {
+            disassemble_s_type(instruction, offset);
         } else {
-            printf("%08zx: UNKNOWN INSTRUCTION\n", offset);
-        }
-
+            printf("%08zx: unknown instruction %08x\n", offset,instruction);
+        };
         offset += sizeof(instruction);
     }
 
     fclose(input_file);
 }
+
+/*
+00000000: addi         x1, x0, 100	// 0x64
+00000004: addi         x2, x0, 200	// 0xc8
+00000008: addi         x10, x0, 4	// 0x4
+0000000c: slli         x0, x0, 31	// 0x1f
+00000010: ebreak
+00000014: srai         x0, x0, 1031	// 0x407
+00000018: jal          x0, 0		// 0x0
+0000001c: jalr         x0, x1, 0	// 0x0
+instruction set error: invalid opcode: error value: 0x48 for 6c6c6548 at offset 00000020
+00000024: jal          x0, 470774		// 0x72ef6
+instruction set error: invalid opcode: error value: 0x72 for 21646c72 at offset 00000028
+instruction set error: invalid opcode: error value: 0x0 for 00000000 at offset 0000002c
+*/
 
 // Fonction pour afficher l'aide
 void print_help() {
