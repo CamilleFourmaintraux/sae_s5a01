@@ -93,11 +93,11 @@ void execute_I(uint32_t offset, uint32_t word, instruction *insts_I, int size, r
     }
     else if (strcmp(name,"fence") == 0)
     {
-        // do nothing
+        state->pc++;
     }
     else if (strcmp(name,"pause") == 0)
     {
-        // do nothing
+        state->pc++;
     }
     else if (strcmp(name,"slti") == 0)
     {
@@ -137,77 +137,92 @@ void execute_I(uint32_t offset, uint32_t word, instruction *insts_I, int size, r
     }
     else if (strcmp(name,"ecall") == 0)
     {
-        // do nothing
+        state->pc++;
     }
     else if (strcmp(name,"ebreak") == 0)
     {
-        // go to debug mode
+        state->pc++;
+        debug_mode = true;
     }
 }
 
 void addi(riscv_cpu *state, int rd, int rs1, int imm)
 {
     state->regs[rd] = state->regs[rs1] + imm;
+    state->pc++;
 }
 
 void lb(riscv_cpu *state, int rd, int rs1, int imm, char *memory) {
     state->regs[rd] = (signed) (memory[state->regs[rs1] + imm] & 0x7f);
+    state->pc++;
 }
 
 void lh(riscv_cpu *state, int rd, int rs1, int imm, char *memory) {
     state->regs[rd] = (signed) (memory[state->regs[rs1] + imm] & 0x7ff);
+    state->pc++;
 }
 
 void lw(riscv_cpu *state, int rd, int rs1, int imm, char *memory) {
     state->regs[rd] = (signed) (memory[state->regs[rs1] + imm]);
+    state->pc++;
 }
 
 void lbu(riscv_cpu *state, int rd, int rs1, int imm, char *memory) {
     state->regs[rd] = (unsigned) (memory[state->regs[rs1] + imm] & 0x7f);
+    state->pc++;
 }
 
 void lhu(riscv_cpu *state, int rd, int rs1, int imm, char *memory) {
     state->regs[rd] = (unsigned) (memory[state->regs[rs1] + imm] & 0x7ff);
+    state->pc++;
 }
 
 void slti(riscv_cpu *state, int rd, int rs1, int imm)
 {
     state->regs[rd] = ((signed) state->regs[rs1]) < ((signed) imm);
+    state->pc++;
 }
 
 void sltiu(riscv_cpu *state, int rd, int rs1, int imm)
 {
     state->regs[rd] = ((unsigned) state->regs[rs1]) < ((unsigned) imm);
+    state->pc++;
 }
 
 void xori(riscv_cpu *state, int rd, int rs1, int imm)
 {
     state->regs[rd] = state->regs[rs1] ^ imm;
+    state->pc++;
 }
 
 void ori(riscv_cpu *state, int rd, int rs1, int imm)
 {
     state->regs[rd] = state->regs[rs1] | imm;
+    state->pc++;
 }
 
 void andi(riscv_cpu *state, int rd, int rs1, int imm)
 {
     state->regs[rd] = state->regs[rs1] & imm;
+    state->pc++;
 }
 
 void slli(riscv_cpu *state, int rd, int rs1, int imm)
 {
     state->regs[rd] = state->regs[rs1] << imm;
+    state->pc++;
 }
 
 void srli(riscv_cpu *state, int rd, int rs1, int imm)
 {
     state->regs[rd] = (unsigned) (state->regs[rs1] >> imm);
+    state->pc++;
 }
 
 void srai(riscv_cpu *state, int rd, int rs1, int imm)
 {
     state->regs[rd] = (signed) (state->regs[rs1] >> imm);
+    state->pc++;
 }
 
 void jalr(riscv_cpu *state, int rd, int rs1, int imm)

@@ -96,54 +96,59 @@ void execute_R(uint32_t offset, uint32_t word, instruction *insts_R, int size, r
 void add(riscv_cpu *state, int rd, int rs1, int rs2)
 {
     state->regs[rd] = state->regs[rs1] + state->regs[rs2];
+    state->pc++;
 }
 
 void slt(riscv_cpu *state, int rd, int rs1, int rs2)
 {
-
     state->regs[rd] = state->regs[rs1] < state->regs[rs2];
+    state->pc++;
 }
 
 void sltu(riscv_cpu *state, int rd, int rs1, int rs2)
 {
-
     state->regs[rd] = ((unsigned) state->regs[rs1]) < ((unsigned) state->regs[rs2]);
+    state->pc++;
 }
 
 void _and(riscv_cpu *state, int rd, int rs1, int rs2)
 {
     state->regs[rd] = state->regs[rs1] & state->regs[rs2];
-
+    state->pc++;
 }
 
 void _or(riscv_cpu *state, int rd, int rs1, int rs2)
 {
     state->regs[rd] = state->regs[rs1] | state->regs[rs2];
-    
+    state->pc++;
 }
 
 void _xor(riscv_cpu *state, int rd, int rs1, int rs2)
 {
     state->regs[rd] = state->regs[rs1] ^ state->regs[rs2];
-
+    state->pc++;
 }
 
 void sll(riscv_cpu *state, int rd, int rs1, int rs2)
 {
     state->regs[rd] = state->regs[rs1] << state->regs[rs2];
+    state->pc++;
 }
 
 void srl(riscv_cpu *state, int rd, int rs1, int rs2)
 {
     state->regs[rd] = ((unsigned) state->regs[rs1]) >> ((unsigned) state->regs[rs2]);
+    state->pc++;
 }
 
 void sra(riscv_cpu *state, int rd, int rs1, int rs2)
 {
     state->regs[rd] = ((signed) state->regs[rs1]) >> ((signed) state->regs[rs2]);
+    state->pc++;
 }
 
 void sub(riscv_cpu *state, int rd, int rs1, int rs2)
 {
     state->regs[rd] = state->regs[rs1] - state->regs[rs2];
+    state->pc++;
 }

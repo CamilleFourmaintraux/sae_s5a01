@@ -3,10 +3,10 @@
 #include <string.h>
 #include <stdint.h>
 
-void execute_U_J(uint32_t offset, uint32_t word, instruction *insts_U, int size);
-void jal(riscv_cpu *state, int rd, int rs1, int imm);
+void execute_U_J(uint32_t offset, uint32_t word, instruction *insts_U, int size, riscv_cpu *state);
+void jal(riscv_cpu *state, int rd, int imm);
 
-void execute_U_J(uint32_t offset, uint32_t word, instruction *insts_U, int size)
+void execute_U_J(uint32_t offset, uint32_t word, instruction *insts_U, int size, riscv_cpu *state)
 {
     uint8_t rd = (word >> 7) & 0x1f;
     uint32_t imm_1 = (word >> 12) & 0xff;
@@ -19,9 +19,11 @@ void execute_U_J(uint32_t offset, uint32_t word, instruction *insts_U, int size)
     char *name = insts_U->inst_name;
 
     printf("%08x: %s\t\tx%d, %d\t// 0x%x", offset, name, rd, imm, imm);
+    
+    jal(state, rd, imm);
 }
 
-void jal(riscv_cpu *state, int rd, int rs1, int imm)
+void jal(riscv_cpu *state, int rd, int imm)
 {
     state->regs[rd] = state->pc + 4;
     state->pc += imm;

@@ -57,14 +57,17 @@ void execute_S(uint32_t offset, uint32_t word, instruction *insts_S, int size, r
 void sb(riscv_cpu *state, int rs1, int rs2, int imm, char *memory)
 {
     memory[state->regs[rs1] + imm] = state->regs[rs2] & 0x7f;
+    state->pc++;
 }
 
 void sh(riscv_cpu *state, int rs1, int rs2, int imm, char *memory)
 {
     memory[state->regs[rs1] + imm] = state->regs[rs2] & 0x7ff;
+    state->pc++;
 }
 
 void sw(riscv_cpu *state, int rs1, int rs2, int imm, char *memory)
 {
     memory[state->regs[rs1] + imm] = state->regs[rs2];
+    state->pc++;
 }

@@ -38,9 +38,11 @@ void execute_U(uint32_t offset, uint32_t word, instruction *insts_U, int size, r
 void lui(riscv_cpu *state, int rd, int imm)
 {
     state->regs[rd] = imm << 12;
+    state->pc++;
 }
 
 void auipc(riscv_cpu *state, int rd, int imm)
 {
     state->regs[rd] = state->pc + (imm << 12);
+    state->pc++;
 }
