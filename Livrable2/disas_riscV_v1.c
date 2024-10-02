@@ -151,14 +151,6 @@ void disassemble_u_type(uint32_t instruction, size_t offset) {
 
 // Désassemble une instruction de type U_J (jal)
 void disassemble_uj_type(uint32_t instruction, size_t offset) {
-    /*
-    uint8_t rd = (instruction >> 7) & 0x1F;
-    uint32_t imm_1 = (instruction >> 12) & 0xff;
-    uint32_t imm_2 = (instruction >> 20) & 0x1;
-    uint32_t imm_3 = (instruction >> 21) & 0x2ff;
-    uint32_t imm_4 = (instruction >> 31) & 0x1;
-    uint32_t imm = imm_4 << 24 | imm_3 << 14 | imm_2 << 5 | imm_1;
-    */
     // Extraction des champs de l'instruction U_J
     uint32_t opcode = instruction & 0x7F;          // bits [6:0]
     uint32_t rd = (instruction >> 7) & 0x1F;       // bits [11:7]
@@ -243,7 +235,6 @@ void disassemble_file(const char *filename) {
         };
         offset += sizeof(instruction);
     }
-
     fclose(input_file);
 }
 
