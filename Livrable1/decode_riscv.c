@@ -54,7 +54,7 @@ int main(int argc, char const *argv[])
     {
         printf("error : invalid parameter.\n");
             printf(DESC);
-        return -1;
+        return EXIT_FAILURE;
     }
     const char *arg = argv[1];
     if (arg[0] == '-')
