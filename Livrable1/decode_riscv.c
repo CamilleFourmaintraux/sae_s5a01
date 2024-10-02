@@ -62,13 +62,13 @@ int main(int argc, char const *argv[])
         if (strcmp("-h", arg) == 0 || strcmp("--help", arg) == 0)
         {
             printf(DESC);
-            return 0;
+            return EXIT_SUCCESS;
         }
         else
         {
             printf("error : invalid parameter \"%s\".\n", arg);
             printf(DESC);
-            return -1;
+            return EXIT_FAILURE;
         }
     }
     else
@@ -83,7 +83,7 @@ int decode_riscv(const char *binary_file_name)
     if (file == NULL)
     {
         perror("error_opening_file");
-        return -1;
+        return EXIT_FAILURE;
     }
     printf("offset,valeur,opcode,encoding\n");
     uint32_t word;
@@ -94,7 +94,7 @@ int decode_riscv(const char *binary_file_name)
         offset += 4;
     }
     fclose(file);
-    return 0;
+    return EXIT_SUCCESS;
 }
 
 int read_32b(const uint32_t word, uint32_t offset)
@@ -159,7 +159,7 @@ int read_32b(const uint32_t word, uint32_t offset)
 
     
     printf("%08x,%08x,%s,%s\n", offset, word, inst, encoding);
-    return 0;
+    return EXIT_SUCCESS;
 }
 
 void uint32_t_to_array(uint32_t word, int bits[])

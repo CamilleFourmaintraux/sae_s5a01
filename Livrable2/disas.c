@@ -449,12 +449,15 @@ void decode_S_B(uint32_t offset, uint32_t word, instruction *insts_S, int size)
 void decode_U_J(uint32_t offset, uint32_t word, instruction *insts_U, int size)
 {
     uint8_t rd = (word >> 7) & 0x1f;
-    uint32_t imm_1 = (word >> 12) & 0xff;
-    uint32_t imm_2 = (word >> 20) & 0x1;
-    uint32_t imm_3 = (word >> 21) & 0x2ff;
-    uint32_t imm_4 = (word >> 31) & 0x1;
 
-    uint32_t imm = imm_4 << 24 | imm_3 << 14 | imm_2 << 5 | imm_1;
+    // Extraction des différents fragments de l'immédiat
+    uint32_t imm20 = (word >> 31) & 0x1;    // bit [31]
+    uint32_t imm10_1 = (word >> 21) & 0x3FF; // bits [30:21]
+    uint32_t imm11 = (word >> 20) & 0x1;    // bit [20]
+    uint32_t imm19_12 = (word >> 12) & 0xFF; // bits [19:12]
+    
+    // Reconstruction du décalage immédiat signé (21 bits)
+    int32_t imm = (imm20 << 20) | (imm19_12 << 12) | (imm11 << 11) | (imm10_1 << 1);
 
     char name[strlen(insts_U->inst_name)];
     to_lowercase(insts_U->inst_name, name);
