@@ -102,6 +102,7 @@ void load_program(const char *filename, char *memory) {
     fclose(file);
 }
 
+//Attention, programme non fonctionnel pour le moment
 // Fonction principale
 int main(int argc, char *argv[]) {
     if (argc < 2) {
