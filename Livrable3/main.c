@@ -5,6 +5,7 @@
 #include <stdbool.h>
 #include <regex.h>
 #include <assert.h>
+#include <string.h>
 
 typedef struct riscv_cpu
 {
@@ -22,11 +23,11 @@ bool debug_mode = false;
 #include "decode_S_B.c"
 #include "decode_U_J.c"
 
-int execute_riscv(const char *binary_file, int reset_addr, int memory_size);
 int init_memory(char *memory, const char *binary_file, int size);
+int display(int offset, const uint32_t word);
 int execute(int offset, const uint32_t word, riscv_cpu *state, char *memory);
 void emu_loop(struct riscv_cpu *state, char *memory, int memory_size);
-char** str_split(char* a_str, const char a_delim);
+char **str_split(char *a_str, const char a_delim);
 
 #define DESC "Un décodeur d'instruction RISC-V RV32I\n\
 Utilisation: decode_riscv [OPTIONS] FICHIER_BIN ADRESSE_RESET [MEMOIRE]\n\
@@ -67,10 +68,10 @@ int main(int argc, char const *argv[])
     else if (argc >= 3 && argc <= 4)
     {
         const char *file = argv[1];
-        reset_addr = argv[2][0];
+        reset_addr = strtol(argv[2], NULL, 16);
         int memory_size = argc == 4 ? argv[3][0] : DEFAULT_MEMORY_SIZE;
         memory_size *= 1024;
-        
+
         riscv_cpu *state = malloc(sizeof(riscv_cpu));
         state->pc = reset_addr;
         char memory[memory_size];
@@ -79,7 +80,6 @@ int main(int argc, char const *argv[])
             perror("error: not enough memory.");
             return 1;
         }
-        printf("loop");
         emu_loop(state, memory, memory_size);
         free(state);
     }
@@ -123,65 +123,84 @@ exit : quitte l’émulateur.\n\n\
 regex_t regex;
 int reti;
 
-
-void emu_loop(struct riscv_cpu *state, char *memory, int memory_size) {
+void emu_loop(struct riscv_cpu *state, char *memory, int memory_size)
+{
     reti = regcomp(&regex, "x/[A-fa-f0-9]+ 0x[A-fa-f0-9]+", REG_EXTENDED | REG_ICASE);
-    if (reti) {
+    if (reti)
+    {
         fprintf(stderr, "error: could not compile regex\n");
         return;
     }
 
     // boucle infinie
-    for (;;) {
+    for (;;)
+    {
         // Verifier si debug mode actif
         if (debug_mode)
         {
-            // Si oui,  afficher la console
-            printf("cpu state :\n");
-            for(int i = 0; i < 32; i++)
+            // Si oui
+            // afficher l'état du cpu
+            printf("cpu state :\n\n");
+            printf("pc = %04x\n", state->pc);
+            for (int i = 0; i < 32; i++)
             {
-                printf("x%d = %04x ", i, state->regs[i]);
+                if(i % 4 == 0)
+                {
+                    printf("\n");
+                }
+                printf("x%d = %04x\t", i, state->regs[i]);
+            }
+            printf("\n\n");
+
+            // afficher l'instruction
+            printf("instruction :\n\n");
+            if (state->pc <= memory_size)
+            {
+                display(state->pc, memory[state->pc]);
             }
             printf("\n");
-            printf("pc = %08x\n\n", state->pc);
-            
+
             printf("step-by-step: ");
             char user_input[30];
 
-            scanf("%s", user_input);
+            fgets(user_input, 30, stdin);
+            if ((strlen(user_input) > 0) && (user_input[strlen(user_input) - 1] == '\n'))
+            {
+                user_input[strlen(user_input) - 1] = '\0';
+            }
+
             printf("\n");
 
             int match = regexec(&regex, user_input, 0, NULL, 0);
 
-            printf("match: %d", match);
-
-            if(strcmp(user_input, "step") == 0)
+            if (strcmp(user_input, "step") == 0)
             {
                 printf("executing next instruction ...\n");
             }
-            else if (match == 0)
+            else if (!match)
             {
                 char **values = str_split(user_input, ' ');
-                int size = (int) *(str_split(values[0], '/')[1]);
-                int address = (int) *values[1];
 
-                printf("size: %02x, address: %08x", size, address);
+                int size = (int)*(str_split(values[0], '/')[1]);
+                int address = (int)*values[1];
+
+                printf("size: %02x, address: %08x\n\n", size, address);
                 continue;
             }
-            else if(strcmp(user_input, "reset") == 0)
+            else if (strcmp(user_input, "reset") == 0)
             {
                 state->pc = reset_addr;
                 continue;
             }
-            else if(strcmp(user_input, "continue") == 0)
+            else if (strcmp(user_input, "continue") == 0)
             {
                 debug_mode = false;
             }
-            else if(strcmp(user_input, "exit") == 0)
+            else if (strcmp(user_input, "exit") == 0)
             {
                 break;
             }
-            else if(strcmp(user_input, "help") == 0)
+            else if (strcmp(user_input, "help") == 0)
             {
                 printf(debug_mode_action_list);
                 continue;
@@ -194,21 +213,67 @@ void emu_loop(struct riscv_cpu *state, char *memory, int memory_size) {
 
         // vérifier si pc est inclu dans memory
         // Si ce n'est pas le cas : message d'erreur et debug mode
-        if(state->pc >= memory_size)
+        if (state->pc >= memory_size)
         {
-            printf("error: adress %02x out of memory\n", (uint8_t) state->pc);
-            printf("going to step-by-step mode, type \"help\" to get the actions list\n");
+            printf("error: adress %02x out of memory\n", (uint8_t)state->pc);
+            printf("going to step-by-step mode, type \"help\" to get the actions list\n\n");
             debug_mode = true;
             continue;
         }
 
-        uint32_t *word_ptr = (uint32_t *) &memory[state->pc];
+        uint32_t *word_ptr = (uint32_t *)&memory[state->pc];
         uint32_t word = *word_ptr;
         // en fonction de l'instruction, execute mets à jour state->pc pour pointer vers
         // l'instruction suivante
         execute(*word_ptr, word, state, memory);
     }
     regfree(&regex);
+}
+
+int display(int offset, const uint32_t word)
+{
+    uint8_t opcode_val = word & 0x7f;
+
+    // get instructions list by opcode
+    instruction filtered_insts[SIZE_INSTS];
+    int size = filter(insts, SIZE_INSTS, filtered_insts, OPCODE, opcode_val);
+
+    // vérifier si instruction existe
+    if (!size)
+    {
+        // Si ce n'est pas le cas : message d'erreur et debug mode
+        printf("error: instruction with opcode %02x cannot be displayed\n", (uint8_t)opcode_val);
+        return 1;
+    }
+    else
+    {
+        char *et = filtered_insts[0].encoding_type;
+        if (strcmp(et, "R") == 0)
+        {
+            print_R(offset, word, filtered_insts, size);
+        }
+        else if (strcmp(et, "I") == 0)
+        {
+            print_I(offset, word, filtered_insts, size);
+        }
+        else if (strcmp(et, "S") == 0)
+        {
+            print_S(offset, word, filtered_insts, size);
+        }
+        else if (strcmp(et, "U") == 0)
+        {
+            print_U(offset, word, filtered_insts, size);
+        }
+        else if (strcmp(et, "S_B") == 0)
+        {
+            print_S_B(offset, word, filtered_insts, size);
+        }
+        else if (strcmp(et, "U_J") == 0)
+        {
+            print_U_J(offset, word, filtered_insts, size);
+        }
+    }
+    return 0;
 }
 
 int execute(int offset, const uint32_t word, riscv_cpu *state, char *memory)
@@ -223,35 +288,36 @@ int execute(int offset, const uint32_t word, riscv_cpu *state, char *memory)
     if (!size)
     {
         // Si ce n'est pas le cas : message d'erreur et debug mode
-        printf("error: invalid instruction for opcode %02x\n", (uint8_t) opcode_val);
-        printf("going to step-by-step mode, type \"help\" to get the actions list\n");
+        printf("error: invalid instruction for opcode %02x\n", (uint8_t)opcode_val);
+        printf("going to step-by-step mode, type \"help\" to get the actions list\n\n");
         debug_mode = true;
+        state->pc += 4;
         return 1;
     }
     else
     {
         char *et = filtered_insts[0].encoding_type;
-        if (strcmp(et,"R") == 0)
+        if (strcmp(et, "R") == 0)
         {
             execute_R(offset, word, filtered_insts, size, state);
         }
-        else if (strcmp(et,"I") == 0)
+        else if (strcmp(et, "I") == 0)
         {
             execute_I(offset, word, filtered_insts, size, state, memory);
         }
-        else if (strcmp(et,"S") == 0)
+        else if (strcmp(et, "S") == 0)
         {
             execute_S(offset, word, filtered_insts, size, state, memory);
         }
-        else if (strcmp(et,"U") == 0)
+        else if (strcmp(et, "U") == 0)
         {
             execute_U(offset, word, filtered_insts, size, state);
         }
-        else if (strcmp(et,"S_B") == 0)
+        else if (strcmp(et, "S_B") == 0)
         {
             execute_S_B(offset, word, filtered_insts, size, state);
         }
-        else if (strcmp(et,"U_J") == 0)
+        else if (strcmp(et, "U_J") == 0)
         {
             execute_U_J(offset, word, filtered_insts, size, state);
         }
@@ -259,12 +325,12 @@ int execute(int offset, const uint32_t word, riscv_cpu *state, char *memory)
     return 0;
 }
 
-char** str_split(char* a_str, const char a_delim)
+char **str_split(char *a_str, const char a_delim)
 {
-    char** result    = 0;
-    size_t count     = 0;
-    char* tmp        = a_str;
-    char* last_comma = 0;
+    char **result = 0;
+    size_t count = 0;
+    char *tmp = a_str;
+    char *last_comma = 0;
     char delim[2];
     delim[0] = a_delim;
     delim[1] = 0;
@@ -287,12 +353,12 @@ char** str_split(char* a_str, const char a_delim)
        knows where the list of returned strings ends. */
     count++;
 
-    result = malloc(sizeof(char*) * count);
+    result = malloc(sizeof(char *) * count);
 
     if (result)
     {
-        size_t idx  = 0;
-        char* token = strtok(a_str, delim);
+        size_t idx = 0;
+        char *token = strtok(a_str, delim);
 
         while (token)
         {
