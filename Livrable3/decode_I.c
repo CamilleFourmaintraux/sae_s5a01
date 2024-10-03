@@ -78,6 +78,17 @@ void execute_I(uint32_t offset, uint32_t word, instruction *insts_I, int size, r
         inst_found = true;
     }
     char *name = final_inst.inst_name;
+    printf("%08x: %s", offset, name);
+    if(strcmp(name, "ebreak"))
+    {
+        printf("\t\tx%d, x%d, %d\t// 0x%x opcode: %02x\n", rd, rs1, imm, imm, word & 0x7f);
+    }
+    else
+    {
+        printf("\n");
+
+    }
+
     if (strcmp(name,"addi") == 0)
     {
         addi(state, rd, rs1, imm);

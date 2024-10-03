@@ -23,7 +23,7 @@ bool debug_mode = false;
 #include "decode_S_B.c"
 #include "decode_U_J.c"
 
-int init_memory(char *memory, const char *binary_file, int size);
+int init_memory(char *memory, const char *binary_file, int size, int *program_size);
 int display(int offset, const uint32_t word);
 int execute(int offset, const uint32_t word, riscv_cpu *state, char *memory);
 void emu_loop(struct riscv_cpu *state, char *memory, int memory_size);
@@ -75,18 +75,31 @@ int main(int argc, char const *argv[])
         riscv_cpu *state = malloc(sizeof(riscv_cpu));
         state->pc = reset_addr;
         char memory[memory_size];
-        if (init_memory(memory, file, memory_size) != 0)
+        int program_size;
+        if (init_memory(memory, file, memory_size, &program_size) != 0)
         {
             perror("error: not enough memory.");
             return 1;
         }
+
+        printf("program : \n//////\n");
+        for(int i = 0; i+3 < program_size; i += 4)
+        {
+            uint32_t word = (uint8_t) memory[i] << 24 |
+                            (uint8_t) memory[i + 1] << 16 |
+                            (uint8_t) memory[i + 2] << 8  |
+                            (uint8_t) memory[i + 3];
+            display(i, word);
+        }
+        printf("//////\n\n");
+        
         emu_loop(state, memory, memory_size);
         free(state);
     }
     return 0;
 }
 
-int init_memory(char *memory, const char *binary_file, int size)
+int init_memory(char *memory, const char *binary_file, int size, int *program_size)
 {
     FILE *file = fopen(binary_file, "rb");
     if (file == NULL)
@@ -105,9 +118,13 @@ int init_memory(char *memory, const char *binary_file, int size)
             perror("erreur : dépassement de la mémoire.");
             return -1;
         }
-        memory[i] = word;
-        i++;
+        memory[i] = word >> 24 & 0xff;
+        memory[i+1] = word >> 16 & 0xff;
+        memory[i+2] = word >> 8 & 0xff;
+        memory[i+3] = word & 0xff;
+        i += 4;
     }
+    *program_size = i;
     fclose(file);
     return 0;
 }
@@ -135,6 +152,7 @@ void emu_loop(struct riscv_cpu *state, char *memory, int memory_size)
     // boucle infinie
     for (;;)
     {
+        state->regs[0] = 0;
         // Verifier si debug mode actif
         if (debug_mode)
         {
@@ -213,7 +231,7 @@ void emu_loop(struct riscv_cpu *state, char *memory, int memory_size)
 
         // vérifier si pc est inclu dans memory
         // Si ce n'est pas le cas : message d'erreur et debug mode
-        if (state->pc >= memory_size)
+        if (state->pc+3 >= memory_size)
         {
             printf("error: adress %02x out of memory\n", (uint8_t)state->pc);
             printf("going to step-by-step mode, type \"help\" to get the actions list\n\n");
@@ -221,11 +239,13 @@ void emu_loop(struct riscv_cpu *state, char *memory, int memory_size)
             continue;
         }
 
-        uint32_t *word_ptr = (uint32_t *)&memory[state->pc];
-        uint32_t word = *word_ptr;
+        uint32_t word = (uint8_t)memory[state->pc] << 24 | 
+                        (uint8_t)memory[state->pc+1] << 16 | 
+                        (uint8_t)memory[state->pc+2] << 8 |
+                        (uint8_t)memory[state->pc+3];
         // en fonction de l'instruction, execute mets à jour state->pc pour pointer vers
         // l'instruction suivante
-        execute(*word_ptr, word, state, memory);
+        execute(state->pc, word, state, memory);
     }
     regfree(&regex);
 }
@@ -242,7 +262,7 @@ int display(int offset, const uint32_t word)
     if (!size)
     {
         // Si ce n'est pas le cas : message d'erreur et debug mode
-        printf("error: instruction with opcode %02x cannot be displayed\n", (uint8_t)opcode_val);
+        printf("error: instruction at offset %02x with opcode %02x cannot be displayed\n", offset, opcode_val);
         return 1;
     }
     else
