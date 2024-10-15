@@ -26,13 +26,13 @@ void print_instruction(instruction inst);
 int filter(instruction *src, int size_src, instruction *dest, int filter, uint8_t val);
 int slice_instructions(instruction *src, instruction *dest, int start, int end);
 int slice_ints(int *src, int *dest, int start, int end);
-void decode_R(uint32_t offset, uint32_t word, instruction *insts_R, int size);
-void decode_I(uint32_t offset, uint32_t word, instruction *insts_I, int size);
-void decode_S(uint32_t offset, uint32_t word, instruction *insts_S, int size);
-void decode_U(uint32_t offset, uint32_t word, instruction *insts_U, int size);
-void decode_S_B(uint32_t offset, uint32_t word, instruction *insts_S, int size);
-void decode_U_J(uint32_t offset, uint32_t word, instruction *insts_U, int size);
-void to_lowercase(char *string, char *lowercase);
+int decode_R(uint32_t offset, uint32_t word, instruction *insts_R, int size);
+int decode_I(uint32_t offset, uint32_t word, instruction *insts_I, int size);
+int decode_S(uint32_t offset, uint32_t word, instruction *insts_S, int size);
+int decode_U(uint32_t offset, uint32_t word, instruction *insts_U, int size);
+int decode_S_B(uint32_t offset, uint32_t word, instruction *insts_S, int size);
+int decode_U_J(uint32_t offset, uint32_t word, instruction *insts_U, int size);
+int to_lowercase(char *string, char *lowercase);
 
 
 
@@ -190,37 +190,42 @@ int read_32b(const uint32_t word, uint32_t offset)
 
     if (!size)
     {
-        // printf("Intruction 0x%08x is not supported for word %08x at offset %08x\n", word, word, offset);
+        printf("Word at offset %02x is not an instruction", offset);
     }
     else
     {
+        int error = 0;
         char *et = filtered_insts[0].encoding_type;
         if (strcmp(et,"R") == 0)
         {
-            decode_R(offset, word, filtered_insts, size);
+            error = decode_R(offset, word, filtered_insts, size);
         }
         else if (strcmp(et,"I") == 0)
         {
-            decode_I(offset, word, filtered_insts, size);
+            error = decode_I(offset, word, filtered_insts, size);
         }
         else if (strcmp(et,"S") == 0)
         {
-            decode_S(offset, word, filtered_insts, size);
+            error = decode_S(offset, word, filtered_insts, size);
         }
         else if (strcmp(et,"U") == 0)
         {
-            decode_U(offset, word, filtered_insts, size);
+            error = decode_U(offset, word, filtered_insts, size);
         }
         else if (strcmp(et,"S_B") == 0)
         {
-            decode_S_B(offset, word, filtered_insts, size);
+            error = decode_S_B(offset, word, filtered_insts, size);
         }
         else if (strcmp(et,"U_J") == 0)
         {
-            decode_U_J(offset, word, filtered_insts, size);
+            error = decode_U_J(offset, word, filtered_insts, size);
         }
-        printf("\n");
+        if(error)
+        {
+            printf("Word at offset %02x is not an instruction", offset);
+        } 
     }
+    printf("\n");
     return EXIT_SUCCESS;
 }
 
@@ -256,7 +261,7 @@ int filter(instruction *src, int size_src, instruction *dest, int filter, uint8_
     return index;
 }
 
-void decode_R(uint32_t offset, uint32_t word, instruction *insts_R, int size)
+int decode_R(uint32_t offset, uint32_t word, instruction *insts_R, int size)
 {
     uint8_t rd = (word >> 7) & 0x1f;
     uint8_t funct3 = (word >> 12) & 0x3;
@@ -289,17 +294,16 @@ void decode_R(uint32_t offset, uint32_t word, instruction *insts_R, int size)
     
     if(!inst_found)
     {
-        printf("not found R ...\n");
-        printf("funct3: %02x, funct7: %02x", funct3, funct7);
-        return;
+        return -1;
     }
 
     char *name = final_inst.inst_name;
     
     printf("%08x: %s\t\tx%d, x%d, x%d", offset, name, rd, rs1, rs2);
+    return 0;
 }
 
-void decode_I(uint32_t offset, uint32_t word, instruction *insts_I, int size)
+int decode_I(uint32_t offset, uint32_t word, instruction *insts_I, int size)
 {
     uint8_t rd = (word >> 7) & 0x1f;
     uint8_t funct3 = (word >> 12) & 0x7;
@@ -333,9 +337,7 @@ void decode_I(uint32_t offset, uint32_t word, instruction *insts_I, int size)
     
     if(!inst_found)
     {
-        printf("not found I ...\n");
-        printf("opcode: %02x, funct3: %02x, funct7: %02x", (uint8_t) (word & 0x7f), funct3, funct7);
-        return;
+        return -1;
     }
 
     char *name = final_inst.inst_name;
@@ -343,11 +345,12 @@ void decode_I(uint32_t offset, uint32_t word, instruction *insts_I, int size)
     printf("%08x: %s", offset, name);
     if(strcmp(name, "ebreak"))
     {
-        printf("\t\tx%d, x%d, %d\t// 0x%x opcode: %02x", rd, rs1, imm, imm, word & 0x3f);
+        printf("\t\tx%d, x%d, %d\t// 0x%x", rd, rs1, imm, imm);
     }
+        return 0;
 }
 
-void decode_S(uint32_t offset, uint32_t word, instruction *insts_S, int size)
+int decode_S(uint32_t offset, uint32_t word, instruction *insts_S, int size)
 {
     uint8_t imm_1 = (word >> 7) & 0x1f;
     uint8_t funct3 = (word >> 12) & 0xef;
@@ -374,17 +377,16 @@ void decode_S(uint32_t offset, uint32_t word, instruction *insts_S, int size)
     
     if(!inst_found)
     {
-        printf("not found S ...\n");
-        printf("opcode: %x, funct3: %x", (uint8_t) word & 0x7f, funct3);
-        return;
+        return -1;
     }
 
     char *name = final_inst.inst_name;
 
     printf("%08x: %s\t\tx%d, x%d, %d\t// 0x%x", offset, name, rs1, rs2, imm, imm);
+    return 0;
 }
 
-void decode_U(uint32_t offset, uint32_t word, instruction *insts_U, int size)
+int decode_U(uint32_t offset, uint32_t word, instruction *insts_U, int size)
 {
     // int rd_array[5];
     // slice_ints(bits, rd_array, 7, 12);
@@ -398,11 +400,11 @@ void decode_U(uint32_t offset, uint32_t word, instruction *insts_U, int size)
 
     char *name = insts_U->inst_name;
     
-
     printf("%08x: %s\t\tx%d, %d\t// 0x%x", offset, name, rd, imm, imm);
+    return 0;
 }
 
-void decode_S_B(uint32_t offset, uint32_t word, instruction *insts_S, int size)
+int decode_S_B(uint32_t offset, uint32_t word, instruction *insts_S, int size)
 {
     uint8_t imm_1 = (word >> 7) & 0x1;
     uint8_t imm_2 = (word >> 8) & 0xf;
@@ -431,17 +433,16 @@ void decode_S_B(uint32_t offset, uint32_t word, instruction *insts_S, int size)
 
     if(!inst_found)
     {
-        printf("not found S_B ...\n");
-        printf("opcode: %02x, funct3: %02x", (uint8_t) word & 0x7f, funct3);
-        return;
+        return -1;
     }
 
     char *name = final_inst.inst_name;
 
     printf("%08x: %s\t\tx%d, x%d, %d\t// 0x%x", offset, name, rs1, rs2, imm, imm);
+    return 0;
 }
 
-void decode_U_J(uint32_t offset, uint32_t word, instruction *insts_U, int size)
+int decode_U_J(uint32_t offset, uint32_t word, instruction *insts_U, int size)
 {
     uint8_t rd = (word >> 7) & 0x1f;
     uint32_t imm_19_12 = (word >> 12) & 0xff;
@@ -453,6 +454,6 @@ void decode_U_J(uint32_t offset, uint32_t word, instruction *insts_U, int size)
 
     char *name = insts_U->inst_name;
     
-
     printf("%08x: %s\t\tx%d, %d\t// 0x%x", offset, name, rd, imm, imm);
+    return 0;
 }

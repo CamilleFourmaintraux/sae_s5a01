@@ -1,5 +1,5 @@
-void print_I(uint32_t offset, uint32_t word, instruction *insts_I, int size);
-void execute_I(uint32_t offset, uint32_t word, instruction *insts_I, int size, riscv_cpu *state, char *memory);
+int print_I(uint32_t offset, uint32_t word, instruction *insts_I, int size);
+int execute_I(uint32_t offset, uint32_t word, instruction *insts_I, int size, riscv_cpu *state, char *memory);
 void addi(riscv_cpu *state, int rd, int rs1, int imm);
 void lb(riscv_cpu *state, int rd, int rs1, int imm, char *memory);
 void lh(riscv_cpu *state, int rd, int rs1, int imm, char *memory);
@@ -16,15 +16,21 @@ void srli(riscv_cpu *state, int rd, int rs1, int imm);
 void srai(riscv_cpu *state, int rd, int rs1, int imm);
 void jalr(riscv_cpu *state, int rd, int rs1, int imm);
 
-void print_I(uint32_t offset, uint32_t word, instruction *insts_I, int size)
+int print_I(uint32_t offset, uint32_t word, instruction *insts_I, int size)
 {
     uint8_t rd =     (word >> 7) & 0x1f;
     uint8_t funct3 = (word >> 12) & 0x7;
     uint8_t rs1 =    (word >> 15) & 0x1f;
-    uint8_t imm =    (word >> 20) & 0x7ff;
+    int imm_11_0 =    (word >> 20) & 0xfff;
+    if ((imm_11_0 >> 11) & 1)
+    {
+        // Extension à 32 bits en mettant à 1 les 20 bits de poids fort
+        imm_11_0 = imm_11_0 | 0xfffff000;
+    } 
     uint8_t funct7 = (word >> 25) & 0x7f;
     instruction final_inst;
     bool inst_found = false;
+
     if (size == 1)
     {
         final_inst = insts_I[0];
@@ -42,20 +48,32 @@ void print_I(uint32_t offset, uint32_t word, instruction *insts_I, int size)
         final_inst = f_f7[0];
         inst_found = true;
     }
+
+    if(!inst_found)
+    {
+        return -1;
+    }
+
     char *name = final_inst.inst_name;
     printf("%08x: %s", offset, name);
     if(strcmp(name, "ebreak"))
     {
-        printf("\t\tx%d, x%d, %d\t// 0x%x", rd, rs1, imm, imm);
+        printf("\t\tx%d, x%d, %d\t// 0x%x\n", rd, rs1, imm_11_0, imm_11_0);
     }
+    return 0;
 }
 
-void execute_I(uint32_t offset, uint32_t word, instruction *insts_I, int size, riscv_cpu *state, char *memory)
+int execute_I(uint32_t offset, uint32_t word, instruction *insts_I, int size, riscv_cpu *state, char *memory)
 {
     uint8_t rd =     (word >> 7) & 0x1f;
     uint8_t funct3 = (word >> 12) & 0x7;
     uint8_t rs1 =    (word >> 15) & 0x1f;
-    uint8_t imm =    (word >> 20) & 0x7ff;
+    int imm_11_0 =    (word >> 20) & 0xfff;
+    if ((imm_11_0 >> 11) & 1)
+    {
+        // Extension à 32 bits en mettant à 1 les 20 bits de poids fort
+        imm_11_0 = imm_11_0 | 0xfffff000;
+    } 
     uint8_t funct7 = (word >> 25) & 0x7f;
     instruction final_inst;
     bool inst_found = false;
@@ -77,41 +95,46 @@ void execute_I(uint32_t offset, uint32_t word, instruction *insts_I, int size, r
         final_inst = f_f7[0];
         inst_found = true;
     }
+
+    if(!inst_found)
+    {
+        return -1;
+    }
+    
     char *name = final_inst.inst_name;
     printf("%08x: %s", offset, name);
     if(strcmp(name, "ebreak"))
     {
-        printf("\t\tx%d, x%d, %d\t// 0x%x opcode: %02x\n", rd, rs1, imm, imm, word & 0x7f);
+        printf("\t\tx%d, x%d, %d\t// 0x%x\n", rd, rs1, imm_11_0, imm_11_0);
     }
     else
     {
         printf("\n");
-
     }
 
     if (strcmp(name,"addi") == 0)
     {
-        addi(state, rd, rs1, imm);
+        addi(state, rd, rs1, imm_11_0);
     }
     else if (strcmp(name,"lb") == 0)
     {
-        lb(state, rd, rs1, imm, memory);
+        lb(state, rd, rs1, imm_11_0, memory);
     }
     else if (strcmp(name,"lh") == 0)
     {
-        lh(state, rd, rs1, imm, memory);
+        lh(state, rd, rs1, imm_11_0, memory);
     }
     else if (strcmp(name,"lw") == 0)
     {
-        lw(state, rd, rs1, imm, memory);
+        lw(state, rd, rs1, imm_11_0, memory);
     }
     else if (strcmp(name,"lbu") == 0)
     {
-        lbu(state, rd, rs1, imm, memory);
+        lbu(state, rd, rs1, imm_11_0, memory);
     }
     else if (strcmp(name,"lhu") == 0)
     {
-        lhu(state, rd, rs1, imm, memory);
+        lhu(state, rd, rs1, imm_11_0, memory);
     }
     else if (strcmp(name,"fence") == 0)
     {
@@ -123,39 +146,39 @@ void execute_I(uint32_t offset, uint32_t word, instruction *insts_I, int size, r
     }
     else if (strcmp(name,"slti") == 0)
     {
-        slti(state, rd, rs1, imm);
+        slti(state, rd, rs1, imm_11_0);
     }
     else if (strcmp(name,"sltiu") == 0)
     {
-        sltiu(state, rd, rs1, imm);
+        sltiu(state, rd, rs1, imm_11_0);
     }
     else if (strcmp(name,"xori") == 0)
     {
-        xori(state, rd, rs1, imm);
+        xori(state, rd, rs1, imm_11_0);
     }
     else if (strcmp(name,"ori") == 0)
     {
-        ori(state, rd, rs1, imm);
+        ori(state, rd, rs1, imm_11_0);
     }
     else if (strcmp(name,"andi") == 0)
     {
-        andi(state, rd, rs1, imm);
+        andi(state, rd, rs1, imm_11_0);
     }
     else if (strcmp(name,"slli") == 0)
     {
-        slli(state, rd, rs1, imm);
+        slli(state, rd, rs1, imm_11_0);
     }
     else if (strcmp(name,"srli") == 0)
     {
-        srli(state, rd, rs1, imm);
+        srli(state, rd, rs1, imm_11_0);
     }
     else if (strcmp(name,"srai") == 0)
     {
-        srai(state, rd, rs1, imm);
+        srai(state, rd, rs1, imm_11_0);
     }
     else if (strcmp(name,"jalr") == 0)
     {
-        jalr(state, rd, rs1, imm);
+        jalr(state, rd, rs1, imm_11_0);
     }
     else if (strcmp(name,"ecall") == 0)
     {
@@ -166,6 +189,7 @@ void execute_I(uint32_t offset, uint32_t word, instruction *insts_I, int size, r
         state->pc += 4;
         debug_mode = true;
     }
+    return 0;
 }
 
 void addi(riscv_cpu *state, int rd, int rs1, int imm)
@@ -175,39 +199,39 @@ void addi(riscv_cpu *state, int rd, int rs1, int imm)
 }
 
 void lb(riscv_cpu *state, int rd, int rs1, int imm, char *memory) {
-    state->regs[rd] = (signed) (memory[state->regs[rs1] + imm] & 0x7f);
+    state->regs[rd] =  memory[(int8_t) (state->regs[rs1] + imm)];
     state->pc += 4;
 }
 
 void lh(riscv_cpu *state, int rd, int rs1, int imm, char *memory) {
-    state->regs[rd] = (signed) (memory[state->regs[rs1] + imm] & 0x7ff);
+    state->regs[rd] = memory[(int16_t) (state->regs[rs1] + imm)];
     state->pc += 4;
 }
 
 void lw(riscv_cpu *state, int rd, int rs1, int imm, char *memory) {
-    state->regs[rd] = (signed) (memory[state->regs[rs1] + imm]);
+    state->regs[rd] = memory[(int32_t) (state->regs[rs1] + imm)];
     state->pc += 4;
 }
 
 void lbu(riscv_cpu *state, int rd, int rs1, int imm, char *memory) {
-    state->regs[rd] = (unsigned) (memory[state->regs[rs1] + imm] & 0x7f);
+    state->regs[rd] = memory[(uint8_t) (state->regs[rs1] + imm)];
     state->pc += 4;
 }
 
 void lhu(riscv_cpu *state, int rd, int rs1, int imm, char *memory) {
-    state->regs[rd] = (unsigned) (memory[state->regs[rs1] + imm] & 0x7ff);
+    state->regs[rd] = memory[(int16_t) (state->regs[rs1] + imm)];
     state->pc += 4;
 }
 
 void slti(riscv_cpu *state, int rd, int rs1, int imm)
 {
-    state->regs[rd] = ((signed) state->regs[rs1]) < ((signed) imm);
+    state->regs[rd] = ((int32_t) state->regs[rs1]) < ((signed) imm);
     state->pc += 4;
 }
 
 void sltiu(riscv_cpu *state, int rd, int rs1, int imm)
 {
-    state->regs[rd] = ((unsigned) state->regs[rs1]) < ((unsigned) imm);
+    state->regs[rd] = ((int) state->regs[rs1]) < ((unsigned) imm);
     state->pc += 4;
 }
 
@@ -237,13 +261,13 @@ void slli(riscv_cpu *state, int rd, int rs1, int imm)
 
 void srli(riscv_cpu *state, int rd, int rs1, int imm)
 {
-    state->regs[rd] = (unsigned) (state->regs[rs1] >> imm);
+    state->regs[rd] = (int) (state->regs[rs1] >> imm);
     state->pc += 4;
 }
 
 void srai(riscv_cpu *state, int rd, int rs1, int imm)
 {
-    state->regs[rd] = (signed) (state->regs[rs1] >> imm);
+    state->regs[rd] = (int32_t) (state->regs[rs1] >> imm);
     state->pc += 4;
 }
 

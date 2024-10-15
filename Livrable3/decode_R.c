@@ -1,5 +1,5 @@
-void print_R(uint32_t offset, uint32_t word, instruction *insts_R, int size);
-void execute_R(uint32_t offset, uint32_t word, instruction *insts_R, int size, riscv_cpu *state);
+int print_R(uint32_t offset, uint32_t word, instruction *insts_R, int size);
+int execute_R(uint32_t offset, uint32_t word, instruction *insts_R, int size, riscv_cpu *state);
 void add(riscv_cpu *state, int rd, int rs1, int rs2);
 void slt(riscv_cpu *state, int rd, int rs1, int rs2);
 void sltu(riscv_cpu *state, int rd, int rs1, int rs2);
@@ -11,10 +11,10 @@ void srl(riscv_cpu *state, int rd, int rs1, int rs2);
 void sra(riscv_cpu *state, int rd, int rs1, int rs2);
 void sub(riscv_cpu *state, int rd, int rs1, int rs2);
 
-void print_R(uint32_t offset, uint32_t word, instruction *insts_R, int size)
+int print_R(uint32_t offset, uint32_t word, instruction *insts_R, int size)
 {
     uint8_t rd =     (word >> 7) & 0x1f;
-    uint8_t funct3 = (word >> 12) & 0x3;
+    uint8_t funct3 = (word >> 12) & 0x7;
     uint8_t rs1 =    (word >> 15) & 0x1f;
     uint8_t rs2 =    (word >> 20) & 0x1f;
     uint8_t funct7 = (word >> 25) & 0x7f;
@@ -37,14 +37,21 @@ void print_R(uint32_t offset, uint32_t word, instruction *insts_R, int size)
         final_inst = f_f7[0];
         inst_found = true;
     }
+
+    if(!inst_found)
+    {
+        return -1;
+    }
+    
     char *name = final_inst.inst_name;
-    printf("%08x: %s\t\tx%d, x%d, x%d", offset, name, rd, rs1, rs2);
+    printf("%08x: %s\t\tx%d, x%d, x%d\n", offset, name, rd, rs1, rs2);
+    return 0;
 }
 
-void execute_R(uint32_t offset, uint32_t word, instruction *insts_R, int size, riscv_cpu *state)
+int execute_R(uint32_t offset, uint32_t word, instruction *insts_R, int size, riscv_cpu *state)
 {
     uint8_t rd = (word >> 7) & 0x1f;
-    uint8_t funct3 = (word >> 12) & 0x3;
+    uint8_t funct3 = (word >> 12) & 0x7;
     uint8_t rs1 = (word >> 15) & 0x1f;
     uint8_t rs2 = (word >> 20) & 0x1f;
     uint8_t funct7 = (word >> 25) & 0x7f;
@@ -67,7 +74,15 @@ void execute_R(uint32_t offset, uint32_t word, instruction *insts_R, int size, r
         final_inst = f_f7[0];
         inst_found = true;
     }
+
+    if(!inst_found)
+    {
+        return -1;
+    }
+
     char *name = final_inst.inst_name;
+    printf("%08x: %s\t\tx%d, x%d, x%d\n", offset, name, rd, rs1, rs2);
+
     if (strcmp(name, "add") == 0)
     {
         add(state, rd, rs1, rs2);
@@ -108,6 +123,7 @@ void execute_R(uint32_t offset, uint32_t word, instruction *insts_R, int size, r
     {
         sub(state, rd, rs1, rs2);
     }
+    return 0;
 }
 
 void add(riscv_cpu *state, int rd, int rs1, int rs2)

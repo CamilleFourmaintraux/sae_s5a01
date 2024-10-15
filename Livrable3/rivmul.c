@@ -81,17 +81,7 @@ int main(int argc, char const *argv[])
             perror("error: not enough memory.");
             return 1;
         }
-
-        printf("program : \n//////\n");
-        for(int i = 0; i+3 < program_size; i += 4)
-        {
-            uint32_t word = (uint8_t) memory[i] << 24 |
-                            (uint8_t) memory[i + 1] << 16 |
-                            (uint8_t) memory[i + 2] << 8  |
-                            (uint8_t) memory[i + 3];
-            display(i, word);
-        }
-        printf("//////\n\n");
+        printf("memory: %d", memory_size);
         
         emu_loop(state, memory, memory_size);
         free(state);
@@ -158,27 +148,41 @@ void emu_loop(struct riscv_cpu *state, char *memory, int memory_size)
         {
             // Si oui
             // afficher l'état du cpu
-            printf("cpu state :\n\n");
-            printf("pc = %04x\n", state->pc);
+            printf("cpu state : ////////");
             for (int i = 0; i < 32; i++)
             {
                 if(i % 4 == 0)
                 {
                     printf("\n");
                 }
-                printf("x%d = %04x\t", i, state->regs[i]);
-            }
-            printf("\n\n");
-
-            // afficher l'instruction
-            printf("instruction :\n\n");
-            if (state->pc <= memory_size)
-            {
-                display(state->pc, memory[state->pc]);
+                printf("x%d ", i);
+                if(i < 10)
+                {
+                    printf(" ");
+                }
+                printf("= %08x\t", state->regs[i]);
             }
             printf("\n");
 
-            printf("step-by-step: ");
+            // afficher l'instruction
+            printf("pc: ");
+            if (state->pc <= memory_size)
+            {
+                uint32_t word = (uint8_t)memory[state->pc] << 24 | 
+                        (uint8_t)memory[state->pc+1] << 16 | 
+                        (uint8_t)memory[state->pc+2] << 8 |
+                        (uint8_t)memory[state->pc+3];
+
+                display(state->pc, word);
+            }
+            else
+            {
+            printf("out of memory\n");
+
+            }
+            printf("////////////////////\n");
+
+            printf("step-by-step(default=step): ");
             char user_input[30];
 
             fgets(user_input, 30, stdin);
@@ -199,10 +203,15 @@ void emu_loop(struct riscv_cpu *state, char *memory, int memory_size)
             {
                 char **values = str_split(user_input, ' ');
 
-                int size = (int)*(str_split(values[0], '/')[1]);
-                int address = (int)*values[1];
+                int size = (int)strtol(str_split(values[0], '/')[1], NULL, 16);
+                int address = (int)strtol(values[1], NULL, 16);
 
-                printf("size: %02x, address: %08x\n\n", size, address);
+                printf("displaying %d bytes at address 0x%x:\n", size, address);
+                for(int i = 0; i < size; i++)
+                {
+                    printf("%02x ", (uint8_t) memory[address + i]);
+                }
+                printf("\n\n");
                 continue;
             }
             else if (strcmp(user_input, "reset") == 0)
@@ -221,10 +230,6 @@ void emu_loop(struct riscv_cpu *state, char *memory, int memory_size)
             else if (strcmp(user_input, "help") == 0)
             {
                 printf(debug_mode_action_list);
-                continue;
-            }
-            else
-            {
                 continue;
             }
         }
@@ -262,35 +267,43 @@ int display(int offset, const uint32_t word)
     if (!size)
     {
         // Si ce n'est pas le cas : message d'erreur et debug mode
-        printf("error: instruction at offset %02x with opcode %02x cannot be displayed\n", offset, opcode_val);
+        printf("display_error: Word at offset %02x is not an instruction\n", offset);
         return 1;
     }
     else
     {
+        int error = 0;
         char *et = filtered_insts[0].encoding_type;
         if (strcmp(et, "R") == 0)
         {
-            print_R(offset, word, filtered_insts, size);
+            error = print_R(offset, word, filtered_insts, size);
         }
         else if (strcmp(et, "I") == 0)
         {
-            print_I(offset, word, filtered_insts, size);
+            error = print_I(offset, word, filtered_insts, size);
         }
         else if (strcmp(et, "S") == 0)
         {
-            print_S(offset, word, filtered_insts, size);
+            error = print_S(offset, word, filtered_insts, size);
         }
         else if (strcmp(et, "U") == 0)
         {
-            print_U(offset, word, filtered_insts, size);
+            error = print_U(offset, word, filtered_insts, size);
         }
         else if (strcmp(et, "S_B") == 0)
         {
-            print_S_B(offset, word, filtered_insts, size);
+            error = print_S_B(offset, word, filtered_insts, size);
         }
         else if (strcmp(et, "U_J") == 0)
         {
-            print_U_J(offset, word, filtered_insts, size);
+            error = print_U_J(offset, word, filtered_insts, size);
+        }
+
+        if (error)
+        {
+            // Si ce n'est pas le cas : message d'erreur et debug mode
+            printf("display_error: Word at offset %02x is not an instruction\n", offset);
+            return 1;
         }
     }
     return 0;
@@ -308,7 +321,7 @@ int execute(int offset, const uint32_t word, riscv_cpu *state, char *memory)
     if (!size)
     {
         // Si ce n'est pas le cas : message d'erreur et debug mode
-        printf("error: invalid instruction for opcode %02x\n", (uint8_t)opcode_val);
+        printf("execution_error: Word at offset %02x is not an instruction\n", offset);
         printf("going to step-by-step mode, type \"help\" to get the actions list\n\n");
         debug_mode = true;
         state->pc += 4;
@@ -316,30 +329,41 @@ int execute(int offset, const uint32_t word, riscv_cpu *state, char *memory)
     }
     else
     {
+        int error = 0;
         char *et = filtered_insts[0].encoding_type;
         if (strcmp(et, "R") == 0)
         {
-            execute_R(offset, word, filtered_insts, size, state);
+            error = execute_R(offset, word, filtered_insts, size, state);
         }
         else if (strcmp(et, "I") == 0)
         {
-            execute_I(offset, word, filtered_insts, size, state, memory);
+            error = execute_I(offset, word, filtered_insts, size, state, memory);
         }
         else if (strcmp(et, "S") == 0)
         {
-            execute_S(offset, word, filtered_insts, size, state, memory);
+            error = execute_S(offset, word, filtered_insts, size, state, memory);
         }
         else if (strcmp(et, "U") == 0)
         {
-            execute_U(offset, word, filtered_insts, size, state);
+            error = execute_U(offset, word, filtered_insts, size, state);
         }
         else if (strcmp(et, "S_B") == 0)
         {
-            execute_S_B(offset, word, filtered_insts, size, state);
+            error = execute_S_B(offset, word, filtered_insts, size, state);
         }
         else if (strcmp(et, "U_J") == 0)
         {
-            execute_U_J(offset, word, filtered_insts, size, state);
+            error = execute_U_J(offset, word, filtered_insts, size, state);
+        }
+
+        if (error)
+        {
+            // Si ce n'est pas le cas : message d'erreur et debug mode
+            printf("execution_error: Word at offset %02x is not an instruction\n", offset);
+            printf("going to step-by-step mode, type \"help\" to get the actions list\n\n");
+            debug_mode = true;
+            state->pc += 4;
+            return 1;
         }
     }
     return 0;
