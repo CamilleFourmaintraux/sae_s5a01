@@ -264,7 +264,7 @@ int filter(instruction *src, int size_src, instruction *dest, int filter, uint8_
 int decode_R(uint32_t offset, uint32_t word, instruction *insts_R, int size)
 {
     uint8_t rd = (word >> 7) & 0x1f;
-    uint8_t funct3 = (word >> 12) & 0x3;
+    uint8_t funct3 = (word >> 12) & 0x7;
     uint8_t rs1 = (word >> 15) & 0x1f;
     uint8_t rs2 = (word >> 20) & 0x1f;
     uint8_t funct7 = (word >> 25) & 0x7f;
@@ -308,7 +308,11 @@ int decode_I(uint32_t offset, uint32_t word, instruction *insts_I, int size)
     uint8_t rd = (word >> 7) & 0x1f;
     uint8_t funct3 = (word >> 12) & 0x7;
     uint8_t rs1 = (word >> 15) & 0x1f;
-    uint8_t imm = (word >> 20) & 0x7ff;
+    int imm_11_0 =    (word >> 20) & 0xfff;
+    if ((imm_11_0 >> 11) & 1)
+    {
+        imm_11_0 = imm_11_0 | 0xfffff000;
+    } 
     uint8_t funct7 = (word >> 25) & 0x7f;
 
     instruction final_inst;
@@ -345,19 +349,24 @@ int decode_I(uint32_t offset, uint32_t word, instruction *insts_I, int size)
     printf("%08x: %s", offset, name);
     if(strcmp(name, "ebreak"))
     {
-        printf("\t\tx%d, x%d, %d\t// 0x%x", rd, rs1, imm, imm);
+        printf("\t\tx%d, x%d, %d\t// 0x%x", rd, rs1, imm_11_0, imm_11_0);
     }
         return 0;
 }
 
 int decode_S(uint32_t offset, uint32_t word, instruction *insts_S, int size)
 {
-    uint8_t imm_1 = (word >> 7) & 0x1f;
-    uint8_t funct3 = (word >> 12) & 0xef;
+    uint8_t funct3 = (word >> 12) & 0x7;
     uint8_t rs1 = (word >> 15) & 0x1f;
     uint8_t rs2 = (word >> 20) & 0x1f;
-    uint8_t imm_2 = (word >> 25) & 0x7f;
-    uint16_t imm = (imm_2 << 5) | imm_1;
+    
+    uint8_t imm_11_5 = (word >> 25) & 0x7f;
+    uint8_t imm_4_0 = (word >> 7)   & 0x1f;
+    int16_t imm = imm_11_5 << 5 | imm_4_0;
+    if ((imm >> 11) & 1)
+    {
+        imm = imm | 0xfffff000;
+    }
 
     instruction final_inst;
     bool inst_found = false;
@@ -388,32 +397,30 @@ int decode_S(uint32_t offset, uint32_t word, instruction *insts_S, int size)
 
 int decode_U(uint32_t offset, uint32_t word, instruction *insts_U, int size)
 {
-    // int rd_array[5];
-    // slice_ints(bits, rd_array, 7, 12);
-    // uint8_t rd = array_to_int(rd_array, 5);
     uint8_t rd = (word >> 7) & 0x1f;
-
-    // int imm_array[19];
-    // slice_ints(bits, imm_array, 12, 31);
-    // uint32_t imm = array_to_int(imm_array, 19);
-    uint32_t imm = (word >> 12) && 0x7ffff;
+    uint32_t imm_31_12 = word & 0xfffff000;
 
     char *name = insts_U->inst_name;
     
-    printf("%08x: %s\t\tx%d, %d\t// 0x%x", offset, name, rd, imm, imm);
+    printf("%08x: %s\t\tx%d, %d\t// 0x%x", offset, name, rd, imm_31_12, imm_31_12);
     return 0;
 }
 
 int decode_S_B(uint32_t offset, uint32_t word, instruction *insts_S, int size)
 {
-    uint8_t imm_1 = (word >> 7) & 0x1;
-    uint8_t imm_2 = (word >> 8) & 0xf;
-    uint8_t funct3 = (word >> 12) & 0x3;
+    uint8_t funct3 = (word >> 12) & 0x7;
     uint8_t rs1 = (word >> 15) & 0x1f;
     uint8_t rs2 = (word >> 20) & 0x1f;
-    uint8_t imm_3 = (word >> 25) & 0x2f;
-    uint8_t imm_4 = (word >> 31) & 0x1;
-    uint16_t imm = (uint8_t) (imm_4 << 11) | (uint8_t) (imm_3 << 5) | (uint8_t) (imm_2 << 1) | imm_1;
+
+    uint8_t imm_11  = (word >> 7) & 0x1;
+    uint8_t imm_1_4 = (word >> 8) & 0xf;
+    uint8_t imm_5_10 = (word >> 25) & 0x3f;
+    uint8_t imm_12 = (word >> 31) & 0x1;
+    int32_t imm = imm_1_4 << 1 | imm_5_10 << 5 | imm_11 << 11 | imm_12 << 12;
+    if ((imm >> 12) & 1)
+    {
+        imm = imm | 0xfffff000;
+    }
 
     instruction final_inst;
     bool inst_found = false;
@@ -444,16 +451,22 @@ int decode_S_B(uint32_t offset, uint32_t word, instruction *insts_S, int size)
 
 int decode_U_J(uint32_t offset, uint32_t word, instruction *insts_U, int size)
 {
-    uint8_t rd = (word >> 7) & 0x1f;
-    uint32_t imm_19_12 = (word >> 12) & 0xff;
-    uint32_t imm_11 = (word >> 20) & 0x1;
-    uint32_t imm_10_1 = (word >> 21) & 0x2ff;
-    uint32_t imm_20 = (word >> 31) & 0x1;
-
-    uint32_t imm = (uint8_t) (imm_20 << 20) | (uint8_t) (imm_19_12 << 12) | (uint8_t) (imm_11 << 11) | imm_10_1;
+    uint8_t rd =        (word >> 7) & 0x1f;
+    uint8_t imm_19_12 = (word >> 12) & 0xff;
+    uint8_t imm_11 =    (word >> 20) & 0x1;
+    uint16_t imm_10_1 = (word >> 21) & 0x3ff;
+    uint8_t imm_20 =    (word >> 31) & 0x1;
+    int32_t imm = (imm_20 << 20)
+                | (imm_19_12 << 12)
+                | (imm_11 << 11)
+                | (imm_10_1 << 1)
+                | 0x0;
+    if ((imm >> 19) & 1)
+    {
+        imm = imm | 0xfff00000;
+    }
 
     char *name = insts_U->inst_name;
-    
     printf("%08x: %s\t\tx%d, %d\t// 0x%x", offset, name, rd, imm, imm);
     return 0;
 }

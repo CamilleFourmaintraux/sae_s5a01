@@ -13,18 +13,13 @@ int print_S_B(uint32_t offset, uint32_t word, instruction *insts_S, int size)
     uint8_t rs1 =    (word >> 15) & 0x1f;
     uint8_t rs2 =    (word >> 20) & 0x1f;
     
-    // On extrait les différentes parties
-    int32_t imm_11  = (word >> 7) & 0x1;
-    int32_t imm_1_4 = (word >> 8) & 0xf;
-    int32_t imm_5_10 = (word >> 25) & 0x3f;
-    int32_t imm_12 = (word >> 31) & 0x1;
-
-    // On recolle les morceaux
+    uint8_t imm_11  = (word >> 7) & 0x1;
+    uint8_t imm_1_4 = (word >> 8) & 0xf;
+    uint8_t imm_5_10 = (word >> 25) & 0x3f;
+    uint8_t imm_12 = (word >> 31) & 0x1;
     int32_t imm = imm_1_4 << 1 | imm_5_10 << 5 | imm_11 << 11 | imm_12 << 12;
-
-    if ((imm >> 11) & 1)
+    if ((imm >> 12) & 1)
     {
-        // Extension à 32 bits en mettant à 1 les 20 bits de poids fort
         imm = imm | 0xfffff000;
     }
     
@@ -48,20 +43,26 @@ int print_S_B(uint32_t offset, uint32_t word, instruction *insts_S, int size)
     }
 
     char *name = final_inst.inst_name;
-    printf("%08x: %s\t\tx%d, x%d, %d\t// 0x%x\n", offset, name, rs1, rs2, imm, imm);
+    printf("%08x: %s\tx%d, x%d, %d\t// 0x%x\n", offset, name, rs1, rs2, imm, imm);
     return 0;
 }
 
 int execute_S_B(uint32_t offset, uint32_t word, instruction *insts_S, int size, riscv_cpu *state)
 {
-    uint8_t imm_1 =  (word >> 7) & 0x1;
-    uint8_t imm_2 =  (word >> 8) & 0xf;
     uint8_t funct3 = (word >> 12) & 0x7;
     uint8_t rs1 =    (word >> 15) & 0x1f;
     uint8_t rs2 =    (word >> 20) & 0x1f;
-    uint8_t imm_3 =  (word >> 25) & 0x2f;
-    uint8_t imm_4 =  (word >> 31) & 0x1;
-    uint16_t imm = (uint8_t) (imm_4 << 11) | (uint8_t) (imm_3 << 5) | (uint8_t) (imm_2 << 1) | imm_1;
+
+    uint8_t imm_11  =  (word >> 7) & 0x1;
+    uint8_t imm_1_4 =  (word >> 8) & 0xf;
+    uint8_t imm_5_10 = (word >> 25) & 0x3f;
+    uint8_t imm_12 =   (word >> 31) & 0x1;
+    int32_t imm = imm_1_4 << 1 | imm_5_10 << 5 | imm_11 << 11 | imm_12 << 12;
+    if ((imm >> 12) & 1)
+    {
+        imm = imm | 0xfffff000;
+    }
+
     instruction final_inst;
     bool inst_found = false;
     if (size == 1)
@@ -82,7 +83,7 @@ int execute_S_B(uint32_t offset, uint32_t word, instruction *insts_S, int size, 
     }
 
     char *name = final_inst.inst_name;
-    printf("%08x: %s\t\tx%d, x%d, %d\t// 0x%x\n", offset, name, rs1, rs2, imm, imm);
+    printf("%08x: %s\tx%d, x%d, %d\t// 0x%x\n", offset, name, rs1, rs2, imm, imm);
     
     if (strcmp(name,"beq") == 0)
     {
@@ -115,7 +116,7 @@ void beq(riscv_cpu *state, int rs1, int rs2, int imm)
 {
     if (state->regs[rs1] == state->regs[rs2])
     {
-        state->pc += 4*imm;
+        state->pc += imm;
     }
     else
     {
@@ -127,7 +128,7 @@ void bne(riscv_cpu *state, int rs1, int rs2, int imm)
 {
     if (state->regs[rs1] != state->regs[rs2])
     {
-        state->pc += 4*imm;
+        state->pc += imm;
     }
     else
     {
@@ -139,7 +140,7 @@ void blt(riscv_cpu *state, int rs1, int rs2, int imm)
 {
     if (((signed) state->regs[rs1]) < ((signed) state->regs[rs2]))
     {
-        state->pc += 4*imm;
+        state->pc += imm;
     }
     else
     {
@@ -151,7 +152,7 @@ void bge(riscv_cpu *state, int rs1, int rs2, int imm)
 {
     if (((signed) state->regs[rs1]) > ((signed) state->regs[rs2]))
     {
-        state->pc += 4*imm;
+        state->pc += imm;
     }
     else
     {
@@ -163,7 +164,7 @@ void bltu(riscv_cpu *state, int rs1, int rs2, int imm)
 {
     if (((unsigned) state->regs[rs1]) < ((unsigned) state->regs[rs2]))
     {
-        state->pc += 4*imm;
+        state->pc += imm;
     }
     else
     {
@@ -175,7 +176,7 @@ void bgeu(riscv_cpu *state, int rs1, int rs2, int imm)
 {
     if (((unsigned) state->regs[rs1]) > ((unsigned) state->regs[rs2]))
     {
-        state->pc += 4*imm;
+        state->pc += imm;
     }
     else
     {

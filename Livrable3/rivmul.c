@@ -267,7 +267,7 @@ int display(int offset, const uint32_t word)
     if (!size)
     {
         // Si ce n'est pas le cas : message d'erreur et debug mode
-        printf("display_error: Word at offset %02x is not an instruction\n", offset);
+        printf("display_error: Word at offset %02x with opcode is not an instruction\n", offset);
         return 1;
     }
     else
@@ -313,6 +313,8 @@ int execute(int offset, const uint32_t word, riscv_cpu *state, char *memory)
 {
     uint8_t opcode_val = word & 0x7f;
 
+    printf("opcode: %02x\n", opcode_val);
+
     // get instructions list by opcode
     instruction filtered_insts[SIZE_INSTS];
     int size = filter(insts, SIZE_INSTS, filtered_insts, OPCODE, opcode_val);
@@ -321,7 +323,7 @@ int execute(int offset, const uint32_t word, riscv_cpu *state, char *memory)
     if (!size)
     {
         // Si ce n'est pas le cas : message d'erreur et debug mode
-        printf("execution_error: Word at offset %02x is not an instruction\n", offset);
+        printf("execution_error: Word at offset %02x not an instruction\n", offset);
         printf("going to step-by-step mode, type \"help\" to get the actions list\n\n");
         debug_mode = true;
         state->pc += 4;

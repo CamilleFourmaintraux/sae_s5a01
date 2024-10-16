@@ -44,7 +44,7 @@ int print_R(uint32_t offset, uint32_t word, instruction *insts_R, int size)
     }
     
     char *name = final_inst.inst_name;
-    printf("%08x: %s\t\tx%d, x%d, x%d\n", offset, name, rd, rs1, rs2);
+    printf("%08x: %s\tx%d, x%d, x%d\n", offset, name, rd, rs1, rs2);
     return 0;
 }
 
@@ -81,7 +81,7 @@ int execute_R(uint32_t offset, uint32_t word, instruction *insts_R, int size, ri
     }
 
     char *name = final_inst.inst_name;
-    printf("%08x: %s\t\tx%d, x%d, x%d\n", offset, name, rd, rs1, rs2);
+    printf("%08x: %s\tx%d, x%d, x%d\n", offset, name, rd, rs1, rs2);
 
     if (strcmp(name, "add") == 0)
     {
