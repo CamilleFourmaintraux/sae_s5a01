@@ -81,7 +81,6 @@ int main(int argc, char const *argv[])
             perror("error: not enough memory.");
             return 1;
         }
-        printf("memory: %d", memory_size);
         
         emu_loop(state, memory, memory_size);
         free(state);
@@ -312,8 +311,6 @@ int display(int offset, const uint32_t word)
 int execute(int offset, const uint32_t word, riscv_cpu *state, char *memory)
 {
     uint8_t opcode_val = word & 0x7f;
-
-    printf("opcode: %02x\n", opcode_val);
 
     // get instructions list by opcode
     instruction filtered_insts[SIZE_INSTS];

@@ -201,7 +201,10 @@ void addi(riscv_cpu *state, int rd, int rs1, int imm)
 void lb(riscv_cpu *state, int rd, int rs1, int imm, char *memory)
 {
     int address = state->regs[rs1] + imm;
-    char value = (uint8_t) memory[address+3];
+    char value = memory[address+3];
+    printf("read in: rs1 %02x, imm %02x, address %02x\n", rs1, (uint16_t) imm , address);
+    printf("value %02x\n", (char) memory[address+3]);
+    printf("value %02x %02x %02x %02x \n", (uint8_t) memory[address], (uint8_t) memory[address+1], (uint8_t) memory[address+2], (uint8_t) memory[address+3]);
     state->regs[rd] =  value;
     state->pc += 4;
 }
@@ -209,8 +212,11 @@ void lb(riscv_cpu *state, int rd, int rs1, int imm, char *memory)
 void lh(riscv_cpu *state, int rd, int rs1, int imm, char *memory)
 {
     int address = state->regs[rs1] + imm;
-    int value = (uint8_t) memory[address+2] << 8
-              | (uint8_t) memory[address+3];
+    int16_t value = (uint8_t) memory[address]
+              | (uint8_t) memory[address+1] << 8;
+    printf("read in: rs1 %02x, imm %02x, address %02x\n", rs1, (uint16_t) imm , address);
+    printf("value %02x %02x\n", (uint8_t) memory[address], (uint8_t) memory[address+1]);
+    printf("value %08x \n", (uint16_t) memory[address]);
     state->regs[rd] =  value;
     state->pc += 4;
 }
@@ -222,8 +228,8 @@ void lw(riscv_cpu *state, int rd, int rs1, int imm, char *memory)
                   | (uint8_t) memory[address+1] << 16
                   | (uint8_t) memory[address+2] << 8
                   | (uint8_t) memory[address+3];
-    printf("read in: rs1 %02x, imm %02x, address %02x\n", rs1, imm , address);
-    printf("value %02x %02x %02x %02x \n", memory[address], memory[address+1], memory[address+2], memory[address+3]);
+    printf("read in: rs1 %02x, imm %02x, address %02x\n", rs1, (uint16_t) imm , address);
+    printf("value %02x %02x %02x %02x \n", (uint8_t) memory[address], (uint8_t) memory[address+1], (uint8_t) memory[address+2], (uint8_t) memory[address+3]);
     state->regs[rd] = value;
     state->pc += 4;
 }
@@ -232,9 +238,9 @@ void lbu(riscv_cpu *state, int rd, int rs1, int imm, char *memory)
 {
     int address = state->regs[rs1] + imm;
     int32_t value = (uint8_t) memory[address+3];
-    printf("read in: rs1 %02x, imm %02x, address %02x\n", rs1, imm , address);
-    printf("value %02x %02x %02x %02x \n", memory[address], memory[address+1], memory[address+2], memory[address+3]);
-    printf("value %02x \n", memory[address]);
+    printf("read in: rs1 %02x, imm %02x, address %02x\n", rs1, (uint16_t) imm , address);
+    printf("value %02x %02x %02x %02x \n", (uint8_t) memory[address], (uint8_t) memory[address+1], (uint8_t) memory[address+2], (uint8_t) memory[address+3]);
+    printf("value %02x \n", (uint8_t) memory[address]);
     state->regs[rd] = value;
     state->pc += 4;
 }

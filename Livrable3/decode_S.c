@@ -110,12 +110,12 @@ void sh(riscv_cpu *state, uint8_t rs1, uint8_t rs2, int16_t imm, char *memory)
 void sw(riscv_cpu *state, uint8_t rs1, uint8_t rs2, int16_t imm, char *memory)
 {
     uint32_t address = state->regs[rs1] + imm;
-    printf("write in: rs1 %02x, imm %02x, address %02x\n", rs1, imm , address);
+    printf("write in: rs1 %02x, imm %02x, address %02x\n", rs1, (uint16_t) imm , address);
     memory[address] =   (state->regs[rs2] >> 24) & 0xff;
     memory[address+1] = (state->regs[rs2] >> 16) & 0xff;
     memory[address+2] = (state->regs[rs2] >> 8) & 0xff;
     memory[address+3] = (state->regs[rs2]) & 0xff;
-    printf("value %02x %02x %02x %02x \n", memory[address], memory[address+1], memory[address+2], memory[address+3]);
+    printf("value %02x %02x %02x %02x \n", (uint8_t) memory[address], (uint8_t) memory[address+1], (uint8_t) memory[address+2], (uint8_t) memory[address+3]);
     printf("value %08x \n", state->regs[rs2]);
     state->pc += 4;
 }

@@ -150,7 +150,7 @@ void blt(riscv_cpu *state, int rs1, int rs2, int imm)
 
 void bge(riscv_cpu *state, int rs1, int rs2, int imm)
 {
-    if (((signed) state->regs[rs1]) > ((signed) state->regs[rs2]))
+    if (((signed) state->regs[rs1]) >= ((signed) state->regs[rs2]))
     {
         state->pc += imm;
     }
@@ -174,7 +174,7 @@ void bltu(riscv_cpu *state, int rs1, int rs2, int imm)
 
 void bgeu(riscv_cpu *state, int rs1, int rs2, int imm)
 {
-    if (((unsigned) state->regs[rs1]) > ((unsigned) state->regs[rs2]))
+    if (((uint32_t) state->regs[rs1]) >= ((uint32_t) state->regs[rs2]))
     {
         state->pc += imm;
     }
