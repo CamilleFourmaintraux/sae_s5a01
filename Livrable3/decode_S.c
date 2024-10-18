@@ -76,7 +76,6 @@ int execute_S(uint32_t offset, uint32_t word, instruction *insts_S, int size, ri
     }
 
     char *name = final_inst.inst_name;
-    printf("%08x: %s\tx%d, x%d, %d\t// 0x%x\n", offset, name, rs1, rs2, imm, imm);
     if (strcmp(name,"sb") == 0)
     {
         sb(state, rs1, rs2, imm, memory);
@@ -102,20 +101,17 @@ void sb(riscv_cpu *state, uint8_t rs1, uint8_t rs2, int16_t imm, char *memory)
 void sh(riscv_cpu *state, uint8_t rs1, uint8_t rs2, int16_t imm, char *memory)
 {
     uint32_t address =  state->regs[rs1] + imm;
-    memory[address] =   (state->regs[rs2] >> 8) & 0xff;
-    memory[address+1] = state->regs[rs2] & 0xff;
+    memory[address] =   state->regs[rs2] & 0xff;
+    memory[address+1] = (state->regs[rs2] >> 8) & 0xff;
     state->pc += 4;
 }
 
 void sw(riscv_cpu *state, uint8_t rs1, uint8_t rs2, int16_t imm, char *memory)
 {
     uint32_t address = state->regs[rs1] + imm;
-    printf("write in: rs1 %02x, imm %02x, address %02x\n", rs1, (uint16_t) imm , address);
-    memory[address] =   (state->regs[rs2] >> 24) & 0xff;
-    memory[address+1] = (state->regs[rs2] >> 16) & 0xff;
-    memory[address+2] = (state->regs[rs2] >> 8) & 0xff;
-    memory[address+3] = (state->regs[rs2]) & 0xff;
-    printf("value %02x %02x %02x %02x \n", (uint8_t) memory[address], (uint8_t) memory[address+1], (uint8_t) memory[address+2], (uint8_t) memory[address+3]);
-    printf("value %08x \n", state->regs[rs2]);
+    memory[address] =   (state->regs[rs2]) & 0xff;
+    memory[address+1] = (state->regs[rs2] >> 8) & 0xff;
+    memory[address+2] = (state->regs[rs2] >> 16) & 0xff;
+    memory[address+3] = (state->regs[rs2] >> 24) & 0xff;
     state->pc += 4;
 }

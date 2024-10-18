@@ -81,8 +81,6 @@ int execute_R(uint32_t offset, uint32_t word, instruction *insts_R, int size, ri
     }
 
     char *name = final_inst.inst_name;
-    printf("%08x: %s\tx%d, x%d, x%d\n", offset, name, rd, rs1, rs2);
-
     if (strcmp(name, "add") == 0)
     {
         add(state, rd, rs1, rs2);
@@ -134,13 +132,13 @@ void add(riscv_cpu *state, int rd, int rs1, int rs2)
 
 void slt(riscv_cpu *state, int rd, int rs1, int rs2)
 {
-    state->regs[rd] = state->regs[rs1] < state->regs[rs2];
+    state->regs[rd] = ((int32_t) state->regs[rs1]) < ((int32_t) state->regs[rs2]) ? 1 : 0;
     state->pc += 4;
 }
 
 void sltu(riscv_cpu *state, int rd, int rs1, int rs2)
 {
-    state->regs[rd] = ((unsigned)state->regs[rs1]) < ((unsigned)state->regs[rs2]);
+    state->regs[rd] = ((uint32_t)state->regs[rs1]) < ((uint32_t)state->regs[rs2]);
     state->pc += 4;
 }
 

@@ -13,8 +13,8 @@ void ori(riscv_cpu *state, int rd, int rs1, int imm);
 void andi(riscv_cpu *state, int rd, int rs1, int imm);
 void slli(riscv_cpu *state, int rd, int rs1, int imm);
 void srli(riscv_cpu *state, int rd, int rs1, int imm);
-void srai(riscv_cpu *state, int rd, int rs1, int imm);
-void jalr(riscv_cpu *state, int rd, int rs1, int imm);
+void srai(riscv_cpu *state, int rd, int rs1, uint32_t imm);
+void jalr(riscv_cpu *state, int rd, int rs1, uint32_t imm);
 
 int print_I(uint32_t offset, uint32_t word, instruction *insts_I, int size)
 {
@@ -102,16 +102,6 @@ int execute_I(uint32_t offset, uint32_t word, instruction *insts_I, int size, ri
     }
     
     char *name = final_inst.inst_name;
-    printf("%08x: %s", offset, name);
-    if(strcmp(name, "ebreak"))
-    {
-        printf("\tx%d, x%d, %d\t// 0x%x\n", rd, rs1, imm_11_0, imm_11_0);
-    }
-    else
-    {
-        printf("\n");
-    }
-
     if (strcmp(name,"addi") == 0)
     {
         addi(state, rd, rs1, imm_11_0);
@@ -201,10 +191,7 @@ void addi(riscv_cpu *state, int rd, int rs1, int imm)
 void lb(riscv_cpu *state, int rd, int rs1, int imm, char *memory)
 {
     int address = state->regs[rs1] + imm;
-    char value = memory[address+3];
-    printf("read in: rs1 %02x, imm %02x, address %02x\n", rs1, (uint16_t) imm , address);
-    printf("value %02x\n", (char) memory[address+3]);
-    printf("value %02x %02x %02x %02x \n", (uint8_t) memory[address], (uint8_t) memory[address+1], (uint8_t) memory[address+2], (uint8_t) memory[address+3]);
+    char value = memory[address];
     state->regs[rd] =  value;
     state->pc += 4;
 }
@@ -214,9 +201,6 @@ void lh(riscv_cpu *state, int rd, int rs1, int imm, char *memory)
     int address = state->regs[rs1] + imm;
     int16_t value = (uint8_t) memory[address]
               | (uint8_t) memory[address+1] << 8;
-    printf("read in: rs1 %02x, imm %02x, address %02x\n", rs1, (uint16_t) imm , address);
-    printf("value %02x %02x\n", (uint8_t) memory[address], (uint8_t) memory[address+1]);
-    printf("value %08x \n", (uint16_t) memory[address]);
     state->regs[rd] =  value;
     state->pc += 4;
 }
@@ -224,38 +208,34 @@ void lh(riscv_cpu *state, int rd, int rs1, int imm, char *memory)
 void lw(riscv_cpu *state, int rd, int rs1, int imm, char *memory)
 {
     int address = state->regs[rs1] + imm;
-    int32_t value = (uint8_t) memory[address] << 24
-                  | (uint8_t) memory[address+1] << 16
-                  | (uint8_t) memory[address+2] << 8
-                  | (uint8_t) memory[address+3];
-    printf("read in: rs1 %02x, imm %02x, address %02x\n", rs1, (uint16_t) imm , address);
-    printf("value %02x %02x %02x %02x \n", (uint8_t) memory[address], (uint8_t) memory[address+1], (uint8_t) memory[address+2], (uint8_t) memory[address+3]);
-    state->regs[rd] = value;
+    int32_t value = (uint8_t) memory[address]
+              | (uint8_t) memory[address+1] << 8
+              | (uint8_t) memory[address+2] << 16
+              | (uint8_t) memory[address+3] << 24;
+    state->regs[rd] =  value;
     state->pc += 4;
 }
 
 void lbu(riscv_cpu *state, int rd, int rs1, int imm, char *memory)
 {
     int address = state->regs[rs1] + imm;
-    int32_t value = (uint8_t) memory[address+3];
-    printf("read in: rs1 %02x, imm %02x, address %02x\n", rs1, (uint16_t) imm , address);
-    printf("value %02x %02x %02x %02x \n", (uint8_t) memory[address], (uint8_t) memory[address+1], (uint8_t) memory[address+2], (uint8_t) memory[address+3]);
-    printf("value %02x \n", (uint8_t) memory[address]);
-    state->regs[rd] = value;
+    uint8_t value = memory[address];
+    state->regs[rd] =  value;
     state->pc += 4;
 }
 
-void lhu(riscv_cpu *state, int rd, int rs1, int imm, char *memory) {
+void lhu(riscv_cpu *state, int rd, int rs1, int imm, char *memory)
+{
     int address = state->regs[rs1] + imm;
-    uint16_t value = (uint8_t) (memory[address] << 8)
-                   | (uint8_t) memory[address+1];
+    uint16_t value = (uint8_t) memory[address]
+              | (uint8_t) memory[address+1] << 8;
     state->regs[rd] =  value;
     state->pc += 4;
 }
 
 void slti(riscv_cpu *state, int rd, int rs1, int imm)
 {
-    state->regs[rd] = ((int32_t) state->regs[rs1]) < ((signed) imm);
+    state->regs[rd] = ((int32_t) state->regs[rs1]) < imm ? 1 : 0;
     state->pc += 4;
 }
 
@@ -291,18 +271,19 @@ void slli(riscv_cpu *state, int rd, int rs1, int imm)
 
 void srli(riscv_cpu *state, int rd, int rs1, int imm)
 {
-    state->regs[rd] = (int) (state->regs[rs1] >> imm);
+    state->regs[rd] = state->regs[rs1] >> imm;
     state->pc += 4;
 }
 
-void srai(riscv_cpu *state, int rd, int rs1, int imm)
+void srai(riscv_cpu *state, int rd, int rs1, uint32_t imm)
 {
-    state->regs[rd] = (int32_t) (state->regs[rs1] >> imm);
+    state->regs[rd] = ((int32_t ) state->regs[rs1]) >> imm;
     state->pc += 4;
 }
 
-void jalr(riscv_cpu *state, int rd, int rs1, int imm)
+void jalr(riscv_cpu *state, int rd, int rs1, uint32_t imm)
 {
-    state->regs[rd] = state->pc + 4;
+    uint32_t t = state->pc + 4;
     state->pc = state->regs[rs1] + imm;
+    state->regs[rd] = t;
 }

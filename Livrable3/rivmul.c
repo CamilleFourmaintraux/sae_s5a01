@@ -107,10 +107,10 @@ int init_memory(char *memory, const char *binary_file, int size, int *program_si
             perror("erreur : dépassement de la mémoire.");
             return -1;
         }
-        memory[i] = word >> 24 & 0xff;
-        memory[i+1] = word >> 16 & 0xff;
-        memory[i+2] = word >> 8 & 0xff;
-        memory[i+3] = word & 0xff;
+        memory[i] = word & 0xff;
+        memory[i+1] = word >> 8 & 0xff;
+        memory[i+2] = word >> 16 & 0xff;
+        memory[i+3] = word >> 24 & 0xff;
         i += 4;
     }
     *program_size = i;
@@ -167,10 +167,10 @@ void emu_loop(struct riscv_cpu *state, char *memory, int memory_size)
             printf("pc: ");
             if (state->pc <= memory_size)
             {
-                uint32_t word = (uint8_t)memory[state->pc] << 24 | 
-                        (uint8_t)memory[state->pc+1] << 16 | 
-                        (uint8_t)memory[state->pc+2] << 8 |
-                        (uint8_t)memory[state->pc+3];
+                uint32_t word = (uint8_t)memory[state->pc] | 
+                        (uint8_t)memory[state->pc+1] << 8 | 
+                        (uint8_t)memory[state->pc+2] << 16 |
+                        (uint8_t)memory[state->pc+3] << 24;
 
                 display(state->pc, word);
             }
@@ -243,10 +243,10 @@ void emu_loop(struct riscv_cpu *state, char *memory, int memory_size)
             continue;
         }
 
-        uint32_t word = (uint8_t)memory[state->pc] << 24 | 
-                        (uint8_t)memory[state->pc+1] << 16 | 
-                        (uint8_t)memory[state->pc+2] << 8 |
-                        (uint8_t)memory[state->pc+3];
+        uint32_t word = (uint8_t)memory[state->pc] |
+                        (uint8_t)memory[state->pc+1] << 8 | 
+                        (uint8_t)memory[state->pc+2] << 16 |
+                        (uint8_t)memory[state->pc+3] << 24;
         // en fonction de l'instruction, execute mets à jour state->pc pour pointer vers
         // l'instruction suivante
         execute(state->pc, word, state, memory);

@@ -83,7 +83,6 @@ int execute_S_B(uint32_t offset, uint32_t word, instruction *insts_S, int size, 
     }
 
     char *name = final_inst.inst_name;
-    printf("%08x: %s\tx%d, x%d, %d\t// 0x%x\n", offset, name, rs1, rs2, imm, imm);
     
     if (strcmp(name,"beq") == 0)
     {

@@ -31,8 +31,6 @@ int execute_U_J(uint32_t offset, uint32_t word, instruction *insts_U, int size, 
     {
         imm = imm | 0xfff00000;
     }
-    char *name = insts_U->inst_name;
-    printf("%08x: %s\tx%d, %d\t// 0x%x\n", offset, name, rd, imm, imm);
     jal(state, rd, imm);
     return 0;
 }
