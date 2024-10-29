@@ -40,11 +40,9 @@ Options:\n\
 
 #define DEFAULT_MEMORY_SIZE 512;
 
-int reset_addr;
-
 int main(int argc, char const *argv[])
 {
-    if (argc < 2)
+    /* if (argc < 2)
     {
         printf("error: invalid parameter.\n");
         printf(DESC);
@@ -84,7 +82,94 @@ int main(int argc, char const *argv[])
         
         emu_loop(state, memory, memory_size);
         free(state);
+    } */
+
+    char *file;
+    int reset_addr = 0;
+    int memory_size = DEFAULT_MEMORY_SIZE;
+
+    for(int i = 1; i < argc; i++) {
+        const char *arg = argv[i];
+        if (strcmp(file, "-h") || strcmp(file, "--help")) // Handling help option
+        {
+            printf(DESC);
+            return 0;
+        }
+        else if (strcmp(arg, "-r") || strcmp(arg, "--reset-index")) // Handling reset index option
+        {
+            if (i+1 >= argc)
+            {
+                perror("error: hex value required for the option '-r, --reset-index'");
+                return 1;
+            }
+            const char *reset_addr_arg = argv[i+1];
+            if (reset_addr_arg[0] == '0' && reset_addr_arg[1] == 'x' && strlen(reset_addr_arg) >= 1)
+            {
+                reset_addr = strtol(reset_addr_arg, NULL, 16);
+                i++;
+            }
+            else
+            {
+                perror("error: option '-r, --reset-index' require a hex value (0xNNNN)");
+                return 1;
+            }
+        }
+        else if (strcmp(file, "-i") || strcmp(file, "--interactive")) // handling interactive option
+        {
+            debug_mode = true;
+        }
+        else if (strcmp(file, "-m") || strcmp(file, "--memory-size")) // handling memory size option
+        {
+            if (i+1 >= argc)
+            {
+                perror("error: integer value required for the option '-m, --memory-size'");
+                return 1;
+            }
+            const char *memory_size_arg = argv[i+1];
+            memory_size = strtol(memory_size_arg, NULL, 16);
+            if (memory_size <= 0)
+            {
+                perror("error: option '-m, --memory-size' require a positive non zero integer value");
+                return 1;
+            }
+            i++;
+        }
+        else if (arg[0] != '-')
+        {
+            
+            strcpy(file, arg);
+        }
+        else
+        {
+            printf("error: option %s does not exists", arg);
+            printf(DESC);
+            return 1;
+        }
     }
+
+    if(strcmp(file, ""))
+    {
+        perror("error: no binary file provided.");
+        printf(DESC);
+        return 1;
+    }
+    
+    // Setting up memory and CPU.
+    char memory[memory_size*1024];
+    int program_size;
+    if (init_memory(memory, file, memory_size, &program_size) != 0)
+    {
+        perror("error: not enough memory.");
+        return 1;
+    }
+    riscv_cpu *state = malloc(sizeof(riscv_cpu));
+    state->pc = reset_addr;
+
+    // Starting program execution
+    emu_loop(state, memory, memory_size);
+
+    
+    free(state);
     return 0;
 }
 
@@ -134,7 +219,7 @@ void emu_loop(struct riscv_cpu *state, char *memory, int memory_size)
     reti = regcomp(&regex, "x/[A-fa-f0-9]+ 0x[A-fa-f0-9]+", REG_EXTENDED | REG_ICASE);
     if (reti)
     {
-        fprintf(stderr, "error: could not compile regex\n");
+        printf(stderr, "error: could not compile regex\n");
         return;
     }
 
@@ -202,7 +287,7 @@ void emu_loop(struct riscv_cpu *state, char *memory, int memory_size)
             {
                 char **values = str_split(user_input, ' ');
 
-                int size = (int)strtol(str_split(values[0], '/')[1], NULL, 16);
+                int size = (int)strtol(str_split(values[0], '/')[1], NULL, 10);
                 int address = (int)strtol(values[1], NULL, 16);
 
                 printf("displaying %d bytes at address 0x%x:\n", size, address);
