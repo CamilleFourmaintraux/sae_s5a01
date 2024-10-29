@@ -40,6 +40,8 @@ Options:\n\
 
 #define DEFAULT_MEMORY_SIZE 512;
 
+int reset_addr = 0;
+
 int main(int argc, char const *argv[])
 {
     /* if (argc < 2)
@@ -84,18 +86,19 @@ int main(int argc, char const *argv[])
         free(state);
     } */
 
-    char *file;
-    int reset_addr = 0;
+    char file[256];
+
     int memory_size = DEFAULT_MEMORY_SIZE;
 
     for(int i = 1; i < argc; i++) {
         const char *arg = argv[i];
-        if (strcmp(file, "-h") || strcmp(file, "--help")) // Handling help option
+        if (!strcmp(arg, "-h") || !strcmp(arg, "--help")) // Handling help option
         {
+            printf("HAHA\n");
             printf(DESC);
             return 0;
         }
-        else if (strcmp(arg, "-r") || strcmp(arg, "--reset-index")) // Handling reset index option
+        else if (!strcmp(arg, "-r") || !strcmp(arg, "--reset-index")) // Handling reset index option
         {
             if (i+1 >= argc)
             {
@@ -114,11 +117,11 @@ int main(int argc, char const *argv[])
                 return 1;
             }
         }
-        else if (strcmp(file, "-i") || strcmp(file, "--interactive")) // handling interactive option
+        else if (!strcmp(arg, "-i") || !strcmp(arg, "--interactive")) // handling interactive option
         {
             debug_mode = true;
         }
-        else if (strcmp(file, "-m") || strcmp(file, "--memory-size")) // handling memory size option
+        else if (!strcmp(arg, "-m") || !strcmp(arg, "--memory-size")) // handling memory size option
         {
             if (i+1 >= argc)
             {
@@ -136,8 +139,8 @@ int main(int argc, char const *argv[])
         }
         else if (arg[0] != '-')
         {
-            
             strcpy(file, arg);
+            file[256] = '\0';
         }
         else
         {
@@ -147,7 +150,7 @@ int main(int argc, char const *argv[])
         }
     }
 
-    if(strcmp(file, ""))
+    if(!strcmp(file, ""))
     {
         perror("error: no binary file provided.");
         printf(DESC);
@@ -155,7 +158,8 @@ int main(int argc, char const *argv[])
     }
     
     // Setting up memory and CPU.
-    char memory[memory_size*1024];
+    memory_size *= 1024;
+    char memory[memory_size];
     int program_size;
     if (init_memory(memory, file, memory_size, &program_size) != 0)
     {
@@ -164,6 +168,10 @@ int main(int argc, char const *argv[])
     }
     riscv_cpu *state = malloc(sizeof(riscv_cpu));
     state->pc = reset_addr;
+    for(int i = 0; i < 32; i++)
+    {
+        state->regs[i] = 0;
+    }
 
     // Starting program execution
     emu_loop(state, memory, memory_size);
@@ -219,7 +227,7 @@ void emu_loop(struct riscv_cpu *state, char *memory, int memory_size)
     reti = regcomp(&regex, "x/[A-fa-f0-9]+ 0x[A-fa-f0-9]+", REG_EXTENDED | REG_ICASE);
     if (reti)
     {
-        printf(stderr, "error: could not compile regex\n");
+        printf("error: could not compile regex\n");
         return;
     }
 
