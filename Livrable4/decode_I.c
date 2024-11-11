@@ -1,5 +1,5 @@
 int print_I(uint32_t offset, word *w);
-int execute_I(uint32_t offset, uint32_t word, instruction *insts_I, int size, riscv_cpu *state, char *memory);
+int execute_I(word *w, riscv_cpu *state, char *memory);
 void addi(riscv_cpu *state, int rd, int rs1, int imm);
 void lb(riscv_cpu *state, int rd, int rs1, int imm, char *memory);
 void lh(riscv_cpu *state, int rd, int rs1, int imm, char *memory);
@@ -15,6 +15,9 @@ void slli(riscv_cpu *state, int rd, int rs1, int imm);
 void srli(riscv_cpu *state, int rd, int rs1, int imm);
 void srai(riscv_cpu *state, int rd, int rs1, uint32_t imm);
 void jalr(riscv_cpu *state, int rd, int rs1, uint32_t imm);
+int get_previous_word(word *w, riscv_cpu *state, char *memory);
+int get_next_word(word *w, riscv_cpu *state, char *memory);
+int process_semihosting(riscv_cpu *state, char *memory);
 
 int print_I(uint32_t offset, word *w)
 {
@@ -26,45 +29,17 @@ int print_I(uint32_t offset, word *w)
     return 0;
 }
 
-int execute_I(uint32_t offset, uint32_t word, instruction *insts_I, int size, riscv_cpu *state, char *memory)
+int execute_I(word *w, riscv_cpu *state, char *memory)
 {
-    uint8_t rd =     (word >> 7) & 0x1f;
-    uint8_t funct3 = (word >> 12) & 0x7;
-    uint8_t rs1 =    (word >> 15) & 0x1f;
-    int imm_11_0 =    (word >> 20) & 0xfff;
+    char *name = w->name;
+    uint8_t rd = w->rd;
+    uint8_t rs1 = w->rs1;
+    int imm_11_0 = w->imm;
     if ((imm_11_0 >> 11) & 1)
     {
-        // Extension à 32 bits en mettant à 1 les 20 bits de poids fort
         imm_11_0 = imm_11_0 | 0xfffff000;
-    } 
-    uint8_t funct7 = (word >> 25) & 0x7f;
-    instruction final_inst;
-    bool inst_found = false;
-
-    if (size == 1)
-    {
-        final_inst = insts_I[0];
-        inst_found = true;
-    }
-    instruction f_f3[size];
-    if((size = filter(insts_I, size, f_f3, FUNCT_3, funct3)) == 1 && !inst_found)
-    {
-        final_inst = f_f3[0];
-        inst_found = true;
-    }
-    instruction f_f7[size];
-    if((size = filter(f_f3, size, f_f7, FUNCT_7, funct7)) == 1 && !inst_found)
-    {
-        final_inst = f_f7[0];
-        inst_found = true;
-    }
-
-    if(!inst_found)
-    {
-        return -1;
     }
     
-    char *name = final_inst.inst_name;
     if (strcmp(name,"addi") == 0)
     {
         addi(state, rd, rs1, imm_11_0);
@@ -139,8 +114,14 @@ int execute_I(uint32_t offset, uint32_t word, instruction *insts_I, int size, ri
     }
     else if (strcmp(name,"ebreak") == 0)
     {
+        process_semihosting();
         state->pc += 4;
         debug_mode = true;
+    }
+    else
+    {
+        printf("error: unknown word named %s\n", w->name);
+        return -1;
     }
     return 0;
 }
@@ -249,4 +230,50 @@ void jalr(riscv_cpu *state, int rd, int rs1, uint32_t imm)
     uint32_t t = state->pc + 4;
     state->pc = state->regs[rs1] + imm;
     state->regs[rd] = t;
+}
+
+int get_previous_word(word *w, riscv_cpu *state, char *memory)
+{
+    uint32_t bytes = get_bytes_from_memory(memory, state->pc-4);
+    if(get_word(w, bytes) != 0) {
+        printf("error: previous word is invalid");
+        return -1;
+    }
+    return 0;
+}
+
+int get_next_word(word *w, riscv_cpu *state, char *memory)
+{
+    uint32_t bytes = get_bytes_from_memory(memory, state->pc+4);
+    if(get_word(w, bytes) != 0) {
+        printf("error: next word is invalid");
+        return -1;
+    }
+    return 0;
+}
+
+int process_semihosting(riscv_cpu *state, char *memory)
+{
+    word *pw = malloc(sizeof(word));
+    if (get_previous_word(pw, state, memory) != 0)
+    {
+        return -1;
+    }
+
+    if (strcmp(pw->name, "slli") != 0 || pw->rd != 0 || pw->rs1 != 0 || pw->imm != 0x1f)
+    {
+        return 0;
+    }
+
+    word *nw = malloc(sizeof(word));
+    if (get_next_word(nw, state, memory) != 0)
+    {
+        return -1;
+    }
+
+    if (strcmp(nw->name, "srai") != 0 || nw->rd != 0 || nw->rs1 != 0 || nw->imm != 0x7)
+    {
+        return 0;
+    }
+    
 }

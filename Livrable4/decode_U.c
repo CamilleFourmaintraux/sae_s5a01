@@ -2,7 +2,7 @@ void lui(riscv_cpu *state, int rd, uint32_t imm_31_12);
 void auipc(riscv_cpu *state, int rd, uint32_t imm_31_12);
 
 int print_U(uint32_t offset, word *w);
-int execute_U(uint32_t offset, uint32_t word, instruction *insts_U, int size, riscv_cpu *state);
+int execute_U(word *w, riscv_cpu *state, char *memory);
 
 int print_U(uint32_t offset, word *w)
 {
@@ -10,11 +10,12 @@ int print_U(uint32_t offset, word *w)
     return 0;
 }
 
-int execute_U(uint32_t offset, uint32_t word, instruction *insts_U, int size, riscv_cpu *state)
+int execute_U(word *w, riscv_cpu *state, char *memory)
 {
-    uint8_t rd =   (word >> 7) & 0x1f;
-    uint32_t imm_31_12 = word & 0xfffff000;
-    char *name = insts_U->inst_name;
+    char *name = w->name;
+    uint8_t rd = w->rd;
+    uint32_t imm_31_12 = w->imm;
+    
     if (strcmp(name,"lui") == 0)
     {
         lui(state, rd, imm_31_12);
@@ -22,6 +23,11 @@ int execute_U(uint32_t offset, uint32_t word, instruction *insts_U, int size, ri
     else if (strcmp(name,"auipc") == 0)
     {
         auipc(state, rd, imm_31_12);
+    }
+    else
+    {
+        printf("error: unknown word named %s, %d\n", name, strcmp(name,"auipc"));
+        return -1;
     }
     return 0;
 }

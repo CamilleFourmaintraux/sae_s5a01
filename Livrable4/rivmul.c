@@ -27,7 +27,7 @@ bool debug_mode = false;
 int init_memory(char *memory, const char *binary_file, int size, int *program_size);
 uint32_t get_bytes_from_memory(char *memory, riscv_cpu *state);
 int display(int offset, word *w);
-int execute(int offset, const uint32_t word, riscv_cpu *state, char *memory);
+int execute(word *w, riscv_cpu *state, char *memory);
 void emu_loop(struct riscv_cpu *state, char *memory, int memory_size);
 char **str_split(char *a_str, const char a_delim);
 
@@ -169,12 +169,12 @@ int init_memory(char *memory, const char *binary_file, int size, int *program_si
     return 0;
 }
 
-uint32_t get_bytes_from_memory(char *memory, riscv_cpu *state)
+uint32_t get_bytes_from_memory(char *memory, uint32_t addr)
 {
-    uint32_t bytes = (uint8_t)memory[state->pc] | 
-            (uint8_t)memory[state->pc+1] << 8 | 
-            (uint8_t)memory[state->pc+2] << 16 |
-            (uint8_t)memory[state->pc+3] << 24;
+    uint32_t bytes = (uint8_t)memory[addr]
+                   | (uint8_t)memory[addr+1] << 8
+                   | (uint8_t)memory[addr+2] << 16
+                   | (uint8_t)memory[addr+3] << 24;
     return bytes;
 }
 
@@ -198,10 +198,22 @@ void emu_loop(struct riscv_cpu *state, char *memory, int memory_size)
         return;
     }
 
+    word *w;
+
     // boucle infinie
     for (;;)
     {
+
+        // Récupération du mot courrant
+        if (state->pc <= memory_size)
+        {
+            uint32_t bytes = get_bytes_from_memory(memory, state->pc);
+            w = malloc(sizeof(word));
+            get_word(w, bytes);
+        }
+
         state->regs[0] = 0;
+
         // Verifier si debug mode actif
         if (debug_mode)
         {
@@ -225,11 +237,8 @@ void emu_loop(struct riscv_cpu *state, char *memory, int memory_size)
 
             // afficher l'instruction
             printf("pc: ");
-            if (state->pc <= memory_size)
+            if (w)
             {
-                uint32_t bytes = get_bytes_from_memory(memory, state);
-                word *w = malloc(sizeof(word));
-                get_word(w, bytes);
                 display(state->pc, w);
             }
             else
@@ -238,6 +247,7 @@ void emu_loop(struct riscv_cpu *state, char *memory, int memory_size)
 
             }
             printf("////////////////////\n");
+
 
             printf("step-by-step(default=step): ");
             char user_input[30];
@@ -259,10 +269,8 @@ void emu_loop(struct riscv_cpu *state, char *memory, int memory_size)
             else if (!match)
             {
                 char **values = str_split(user_input, ' ');
-
                 int size = (int)strtol(str_split(values[0], '/')[1], NULL, 10);
                 int address = (int)strtol(values[1], NULL, 16);
-
                 printf("displaying %d bytes at address 0x%x:\n", size, address);
                 for(int i = 0; i < size; i++)
                 {
@@ -301,10 +309,11 @@ void emu_loop(struct riscv_cpu *state, char *memory, int memory_size)
             continue;
         }
 
-        uint32_t word = get_bytes_from_memory(memory, state);
         // en fonction de l'instruction, execute mets à jour state->pc pour pointer vers
         // l'instruction suivante
-        execute(state->pc, word, state, memory);
+        execute(w, state, memory);
+
+        free(w);
     }
     regfree(&regex);
 }
@@ -323,27 +332,27 @@ int display(int offset, word *w)
         int error = 0;
         switch (w->encoding)
         {
-        case R:
-            error = print_R(offset, w);
-            break;
-        case I:
-            error = print_I(offset, w);
-            break;
-        case S:
-            error = print_S(offset, w);
-            break;
-        case U:
-            error = print_U(offset, w);
-            break;
-        case S_B:
-            error = print_S_B(offset, w);
-            break;
-        case U_J:
-            error = print_U_J(offset, w);
-            break;
-        default:
-            error = 1;
-            break;
+            case R:
+                error = print_R(offset, w);
+                break;
+            case I:
+                error = print_I(offset, w);
+                break;
+            case S:
+                error = print_S(offset, w);
+                break;
+            case U:
+                error = print_U(offset, w);
+                break;
+            case S_B:
+                error = print_S_B(offset, w);
+                break;
+            case U_J:
+                error = print_U_J(offset, w);
+                break;
+            default:
+                error = 1;
+                break;
         }
 
         if (error)
@@ -356,60 +365,47 @@ int display(int offset, word *w)
     return 0;
 }
 
-int execute(int offset, const uint32_t word, riscv_cpu *state, char *memory)
+int execute(word *w, riscv_cpu *state, char *memory)
 {
-    uint8_t opcode_val = word & 0x7f;
-
-    // get instructions list by opcode
-    instruction filtered_insts[SIZE_INSTS];
-    int size = filter(insts, SIZE_INSTS, filtered_insts, OPCODE, opcode_val);
-
     // vérifier si instruction existe
-    if (!size)
+    if (!w)
     {
         // Si ce n'est pas le cas : message d'erreur et debug mode
-        printf("execution_error: Word at offset %02x not an instruction\n", offset);
-        printf("going to step-by-step mode, type \"help\" to get the actions list\n\n");
-        debug_mode = true;
-        state->pc += 4;
+        printf("execution_error: Word at offset %02x with opcode is not an instruction\n", state->pc);
         return 1;
     }
     else
     {
         int error = 0;
-        char *et = filtered_insts[0].encoding_type;
-        if (strcmp(et, "R") == 0)
+        switch (w->encoding)
         {
-            error = execute_R(offset, word, filtered_insts, size, state);
-        }
-        else if (strcmp(et, "I") == 0)
-        {
-            error = execute_I(offset, word, filtered_insts, size, state, memory);
-        }
-        else if (strcmp(et, "S") == 0)
-        {
-            error = execute_S(offset, word, filtered_insts, size, state, memory);
-        }
-        else if (strcmp(et, "U") == 0)
-        {
-            error = execute_U(offset, word, filtered_insts, size, state);
-        }
-        else if (strcmp(et, "S_B") == 0)
-        {
-            error = execute_S_B(offset, word, filtered_insts, size, state);
-        }
-        else if (strcmp(et, "U_J") == 0)
-        {
-            error = execute_U_J(offset, word, filtered_insts, size, state);
+            case R:
+                error = execute_R(w, state, memory);
+                break;
+            case I:
+                error = execute_I(w, state, memory);
+                break;
+            case S:
+                error = execute_S(w, state, memory);
+                break;
+            case U:
+                error = execute_U(w, state, memory);
+                break;
+            case S_B:
+                error = execute_S_B(w, state, memory);
+                break;
+            case U_J:
+                error = execute_U_J(w, state, memory);
+                break;
+            default:
+                error = 1;
+            break;
         }
 
         if (error)
         {
             // Si ce n'est pas le cas : message d'erreur et debug mode
-            printf("execution_error: Word at offset %02x is not an instruction\n", offset);
-            printf("going to step-by-step mode, type \"help\" to get the actions list\n\n");
-            debug_mode = true;
-            state->pc += 4;
+            printf("execution_error: Word at offset %02x with opcode is not an instruction\n", state->pc);
             return 1;
         }
     }
