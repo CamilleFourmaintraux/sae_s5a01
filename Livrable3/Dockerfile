@@ -9,4 +9,4 @@ COPY . /app
 
 RUN make
 
-CMD ["./rivmul"]
+ENTRYPOINT ["./rivmul"]
