@@ -1,5 +1,17 @@
+<<<<<<< HEAD
 .vscode
 
 !.c
 
 res/unit-tests
+=======
+# Ignore everything
+*
+
+# But not these files...
+!.gitignore
+!.c
+
+# ...even if they are in subdirectories
+!*/
+>>>>>>> camille
