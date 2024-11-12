@@ -2,6 +2,7 @@
 
 !.c
 !.gitignore
-
-#Penser à ajouter Makefile et Dockerfile manuellement
-# git add -f Livrable3/Makefile
+!*Makefile
+!*Dockerfile
+!*Vagrantfile
+!*.md
