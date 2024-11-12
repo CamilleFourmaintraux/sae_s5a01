@@ -7,25 +7,21 @@
 #define OUTPUT_NAME "output.csv"
 #define UNKNOW_VALUE "UNKNOW"
 
-//Structure contenant un type d'instruction et un type d'encodage pour la correspondance
 typedef struct {
     const char *name;
     const char *encoding;
 } Instruction;
 
-//Initialisation des correspondance entre type d'instructions et type d'encodages
 Instruction instructions[] = {
     {"BRANCH","S_B"},{"JARL","I"},{"LOAD","I"},{"MISC-MEM","I"},
     {"OP-IMM","I"},{"SYSTEM","I"},{"JAL","U_J"},{"OP","R"},
     {"STORE","S"},{"AUIPC","U"},{"LUI","U"}
 };
 
-//Extrait les 7 bits d'opcode d'un mot de 32bits
 uint8_t get_opcode(uint32_t instruction){
     return instruction & 0x7F;
 }
 
-//Correspondances entre opcode (binaire sous format hexadécimal) et type d'instructions
 const char* get_instruction_name(uint8_t opcode){
     switch(opcode){
         case 0x63: return "BRANCH";
@@ -43,7 +39,6 @@ const char* get_instruction_name(uint8_t opcode){
     }
 }
 
-//Retourne le type d'encodage correspondant au type de l'instruction
 const char* get_instruction_encoding(const char *instruction_name){
     for (int i = 0; i < sizeof(instructions) / sizeof(instructions[0]); i++){
         if (strcmp(instructions[i].name,instruction_name)==0){
@@ -53,7 +48,6 @@ const char* get_instruction_encoding(const char *instruction_name){
     return UNKNOW_VALUE;
 }
 
-//Ouvre le fichier binaire, lit les instructions 32 bits, décode chaque mot, et écrit les résultats dans un fichier CSV
 void decode_file(const char *filename, FILE *output_file){
     FILE *input_file = fopen(filename,"rb");
     if (input_file == NULL) {
@@ -82,7 +76,6 @@ void decode_file(const char *filename, FILE *output_file){
     fclose(input_file);
 }
 
-//Affiche l'aide en anglais dans le terminal.
 void print_help_en(){
     printf("An RV32I RISC-V instruction decoder\n");
     printf("Usage:          decode_riscv [OPTIONS] <BIN_FILE>\n");
@@ -91,7 +84,6 @@ void print_help_en(){
     printf("    -h, --help  Show this help message\n");
 }
 
-//Affiche l'aide en français dans le terminal
 void print_help_fr(){
     printf("Un décodeur d'instruction RISC-V RV32I\n");
     printf("Utilisation:        decode_riscv [OPTIONS] <BIN_FILE>\n");
@@ -101,12 +93,10 @@ void print_help_fr(){
     printf("    -h, --help      Affiche ce message d'aide\n");
 }
 
-//Affiche l'aide sélectionné
 void print_help(){
     print_help_fr();
 }
 
-//Affiche le message d'aide
 int main(int argc, char *argv[]){
     if (argc<2){
         fprintf(stderr,"Error: Missing file argument.\n");

@@ -5,26 +5,21 @@
 
 #define UNKNOW_VALUE "UNKNOWN"
 
-
-// Structure contenant les informations d'une instruction RISC-V
 typedef struct {
     const char *name;
     const char *encoding;
 } Instruction;
 
-// Correspondance entre instructions et encodages
 Instruction instructions[] = {
     {"BRANCH", "S_B"}, {"JALR", "I"}, {"LOAD", "I"}, {"MISC-MEM", "I"},
     {"OP-IMM", "I"}, {"SYSTEM", "I"}, {"JAL", "U_J"}, {"OP", "R"},
     {"STORE", "S"}, {"AUIPC", "U"}, {"LUI", "U"}
 };
 
-// Récupère les 7 bits de l'opcode à partir de l'instruction de 32 bits
 uint8_t get_opcode(uint32_t instruction) {
     return instruction & 0x7F;
 }
 
-// Fonction qui associe l'opcode au type d'instruction
 const char* get_instruction_name(uint8_t opcode) {
     switch(opcode) {
         case 0x63: return "BRANCH";
@@ -42,7 +37,6 @@ const char* get_instruction_name(uint8_t opcode) {
     }
 }
 
-// Récupère le type d'encodage associé au nom de l'instruction
 const char* get_instruction_encoding(const char *instruction_name) {
     for (int i = 0; i < sizeof(instructions) / sizeof(instructions[0]); i++) {
         if (strcmp(instructions[i].name, instruction_name) == 0) {
@@ -52,29 +46,24 @@ const char* get_instruction_encoding(const char *instruction_name) {
     return UNKNOW_VALUE;
 }
 
-// Récupère les bits funct3 d'une instruction de 32 bits
 uint8_t get_funct3(uint32_t instruction) {
     return (instruction >> 12) & 0x07;
 }
 
-// Récupère les bits funct7 d'une instruction de 32 bits
 uint8_t get_funct7(uint32_t instruction) {
     return (instruction >> 25) & 0x7F;
 }
 
-// Décodage immédiat des instructions I-Type
 int32_t get_imm_i(uint32_t instruction) {
     return (int32_t)(instruction >> 20);
 }
 
-// Décodage immédiat des instructions S-Type (store)
 int32_t get_imm_s(uint32_t instruction) {
     int32_t imm = ((instruction >> 7) & 0x1F) | ((instruction >> 25) << 5);
     return imm;
 }
 
 
-// Désassemble une instruction de type R
 void disassemble_r_type(uint32_t instruction, size_t offset) {
     uint8_t funct3 = get_funct3(instruction);
     uint8_t funct7 = get_funct7(instruction);
@@ -98,7 +87,6 @@ void disassemble_r_type(uint32_t instruction, size_t offset) {
     printf("%08zx: %s x%d, x%d, x%d\n", offset, mnemonic, rd, rs1, rs2);
 }
 
-// Désassemble une instruction de type I
 void disassemble_i_type(uint32_t instruction, size_t offset) {
     uint8_t funct3 = get_funct3(instruction);
     uint8_t funct7 = get_funct7(instruction);
@@ -139,7 +127,6 @@ void disassemble_i_type(uint32_t instruction, size_t offset) {
     printf("%08zx: %s x%d, x%d, %d // 0x%x\n", offset, mnemonic, rd, rs1, imm, imm);
 }
 
-// Désassemble une instruction de type U (lui et auipc)
 void disassemble_u_type(uint32_t instruction, size_t offset) {
    uint8_t rd = (instruction >> 7) & 0x1F;
     int32_t imm = instruction & 0xFFFFF000;
@@ -149,32 +136,24 @@ void disassemble_u_type(uint32_t instruction, size_t offset) {
     printf("%08zx: %s x%d, %d // 0x%x\n", offset, mnemonic, rd, imm, imm);
 }
 
-// Désassemble une instruction de type U_J (jal)
 void disassemble_uj_type(uint32_t instruction, size_t offset) {
-    // Extraction des champs de l'instruction U_J
-    uint32_t opcode = instruction & 0x7F;          // bits [6:0]
-    uint32_t rd = (instruction >> 7) & 0x1F;       // bits [11:7]
+    uint32_t opcode = instruction & 0x7F;
+    uint32_t rd = (instruction >> 7) & 0x1F;
+    uint32_t imm20 = (instruction >> 31) & 0x1;
+    uint32_t imm10_1 = (instruction >> 21) & 0x3FF;
+    uint32_t imm11 = (instruction >> 20) & 0x1;
+    uint32_t imm19_12 = (instruction >> 12) & 0xFF;
     
-    // Extraction des différents fragments de l'immédiat
-    uint32_t imm20 = (instruction >> 31) & 0x1;    // bit [31]
-    uint32_t imm10_1 = (instruction >> 21) & 0x3FF; // bits [30:21]
-    uint32_t imm11 = (instruction >> 20) & 0x1;    // bit [20]
-    uint32_t imm19_12 = (instruction >> 12) & 0xFF; // bits [19:12]
-    
-    // Reconstruction du décalage immédiat signé (21 bits)
     int32_t imm = (imm20 << 20) | (imm19_12 << 12) | (imm11 << 11) | (imm10_1 << 1);
     
-    // Étendre le signe pour obtenir un offset signé 32 bits
     if (imm20) {
-        imm |= 0xFFE00000;  // Si imm[20] est 1, alors on propage le signe sur les 21 bits
+        imm |= 0xFFE00000;
     }
 
-    // Afficher les informations décodées
     const char *mnemonic = get_instruction_name(opcode);
     printf("%08zx: %s x%d, %d // 0x%x\n", offset, mnemonic, rd, imm, imm);
 }
 
-// Désassemble une instruction de type S_B
 void disassemble_s_type(uint32_t instruction, size_t offset) {
     uint8_t imm_1 = (instruction >> 7) & 0x1f;
     uint8_t rs1 = (instruction >> 15) & 0x1f;
@@ -187,7 +166,6 @@ void disassemble_s_type(uint32_t instruction, size_t offset) {
     printf("%08zx: %s x%d, x%d, %d // 0x%x\n", offset, mnemonic, rs1, rs2, imm, imm);
 }
 
-// Désassemble une instruction de type S_B
 void disassemble_sb_type(uint32_t instruction, size_t offset) {
     uint8_t imm_1 = (instruction >> 7) & 0x1;
     uint8_t imm_2 = (instruction >> 8) & 0xf;
@@ -203,7 +181,6 @@ void disassemble_sb_type(uint32_t instruction, size_t offset) {
     printf("%08zx: %s x%d, x%d, %d // 0x%x\n", offset, mnemonic, rs1, rs2, imm, imm);
 }
 
-// Fonction principale de désassemblage du fichier
 void disassemble_file(const char *filename) {
     FILE *input_file = fopen(filename, "rb");
     if (input_file == NULL) {
@@ -253,7 +230,6 @@ instruction set error: invalid opcode: error value: 0x72 for 21646c72 at offset 
 instruction set error: invalid opcode: error value: 0x0 for 00000000 at offset 0000002c
 */
 
-// Fonction pour afficher l'aide
 void print_help() {
     printf("Usage: disas [OPTIONS] <BIN_FILE>\n");
     printf("Un désassembleur RISC-V pour le jeu d'instruction RV32I\n");
@@ -261,7 +237,6 @@ void print_help() {
     printf("  -h   Affiche ce message d'aide\n");
 }
 
-// Fonction principale
 int main(int argc, char *argv[]) {
     if (argc < 2) {
         fprintf(stderr, "Error: Missing file argument.\n");
