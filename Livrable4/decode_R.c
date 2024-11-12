@@ -1,23 +1,10 @@
-int print_R(uint32_t offset, word *w);
-int execute_R(word *w, riscv_cpu *state, char *memory);
-void add(riscv_cpu *state, int rd, int rs1, int rs2);
-void slt(riscv_cpu *state, int rd, int rs1, int rs2);
-void sltu(riscv_cpu *state, int rd, int rs1, int rs2);
-void _and(riscv_cpu *state, int rd, int rs1, int rs2);
-void _or(riscv_cpu *state, int rd, int rs1, int rs2);
-void _xor(riscv_cpu *state, int rd, int rs1, int rs2);
-void sll(riscv_cpu *state, int rd, int rs1, int rs2);
-void srl(riscv_cpu *state, int rd, int rs1, int rs2);
-void sra(riscv_cpu *state, int rd, int rs1, int rs2);
-void sub(riscv_cpu *state, int rd, int rs1, int rs2);
-
-int print_R(uint32_t offset, word *w)
+int display_R(word *w)
 {
-    printf("%08x: %s\tx%d, x%d, x%d\n", offset, w->name, w->rd, w->rs1, w->rs2);
+    printf("%s\tx%d, x%d, x%d\n", w->name, w->rd, w->rs1, w->rs2);
     return 0;
 }
 
-int execute_R(word *w, riscv_cpu *state, char *memory)
+int execute_R(word *w, riscv_cpu *state)
 {
     char *name = w->name;
     uint8_t rd = w->rd;

@@ -1,30 +1,11 @@
-int print_I(uint32_t offset, word *w);
-int execute_I(word *w, riscv_cpu *state, char *memory);
-void addi(riscv_cpu *state, int rd, int rs1, int imm);
-void lb(riscv_cpu *state, int rd, int rs1, int imm, char *memory);
-void lh(riscv_cpu *state, int rd, int rs1, int imm, char *memory);
-void lw(riscv_cpu *state, int rd, int rs1, int imm, char *memory);
-void lbu(riscv_cpu *state, int rd, int rs1, int imm, char *memory);
-void lhu(riscv_cpu *state, int rd, int rs1, int imm, char *memory);
-void slti(riscv_cpu *state, int rd, int rs1, int imm);
-void sltiu(riscv_cpu *state, int rd, int rs1, int imm);
-void xori(riscv_cpu *state, int rd, int rs1, int imm);
-void ori(riscv_cpu *state, int rd, int rs1, int imm);
-void andi(riscv_cpu *state, int rd, int rs1, int imm);
-void slli(riscv_cpu *state, int rd, int rs1, int imm);
-void srli(riscv_cpu *state, int rd, int rs1, int imm);
-void srai(riscv_cpu *state, int rd, int rs1, uint32_t imm);
-void jalr(riscv_cpu *state, int rd, int rs1, uint32_t imm);
-int get_previous_word(word *w, riscv_cpu *state, char *memory);
-int get_next_word(word *w, riscv_cpu *state, char *memory);
-int process_semihosting(riscv_cpu *state, char *memory);
-
-int print_I(uint32_t offset, word *w)
+int display_I(word *w)
 {
-    printf("%08x: %s", offset, w->name);
+    printf("%s", w->name);
     if(strcmp(w->name, "ebreak"))
     {
         printf("\tx%d, x%d, %d\t// 0x%x\n", w->rd, w->rs1, w->imm, w->imm);
+    } else {
+        printf("\n");
     }
     return 0;
 }
@@ -114,7 +95,7 @@ int execute_I(word *w, riscv_cpu *state, char *memory)
     }
     else if (strcmp(name,"ebreak") == 0)
     {
-        process_semihosting();
+        process_semihosting(state, memory);
         state->pc += 4;
         debug_mode = true;
     }
@@ -185,7 +166,7 @@ void slti(riscv_cpu *state, int rd, int rs1, int imm)
 
 void sltiu(riscv_cpu *state, int rd, int rs1, int imm)
 {
-    state->regs[rd] = ((int) state->regs[rs1]) < ((unsigned) imm);
+    state->regs[rd] = ((unsigned) state->regs[rs1]) < ((unsigned) imm);
     state->pc += 4;
 }
 
@@ -252,13 +233,21 @@ int get_next_word(word *w, riscv_cpu *state, char *memory)
     return 0;
 }
 
+enum semihosting_operations {
+    SYS_WRITEC = 0x03,
+    SYS_WRITE0 = 0x04
+};
+
 int process_semihosting(riscv_cpu *state, char *memory)
 {
     word *pw = malloc(sizeof(word));
-    if (get_previous_word(pw, state, memory) != 0)
+    get_previous_word(pw, state, memory);
+    if (!pw->ready)
     {
         return -1;
     }
+
+    display(pw);
 
     if (strcmp(pw->name, "slli") != 0 || pw->rd != 0 || pw->rs1 != 0 || pw->imm != 0x1f)
     {
@@ -266,14 +255,34 @@ int process_semihosting(riscv_cpu *state, char *memory)
     }
 
     word *nw = malloc(sizeof(word));
-    if (get_next_word(nw, state, memory) != 0)
+    get_next_word(nw, state, memory);
+    if (!pw->ready)
     {
         return -1;
     }
 
-    if (strcmp(nw->name, "srai") != 0 || nw->rd != 0 || nw->rs1 != 0 || nw->imm != 0x7)
+    display(nw);
+
+    if (strcmp(nw->name, "srai") != 0 || nw->rd != 0 || nw->rs1 != 0 || nw->imm != 0x407)
     {
         return 0;
     }
     
+    printf("match !\n");
+
+    uint32_t operation = state->regs[10];
+    uint32_t parameter = state->regs[11];
+
+    switch (operation) {
+        default:
+            break;
+        case SYS_WRITEC:
+            printf("print byte from %08x", parameter);
+            break;
+        case SYS_WRITE0:
+            printf("print string from %08x", parameter);
+            break;
+    }
+    printf("\n");
+    return 0;
 }

@@ -1,12 +1,6 @@
-int print_S(uint32_t offset, word *w);
-int execute_S(word *w, riscv_cpu *state, char *memory);
-void sb(riscv_cpu *state, uint8_t rs1, uint8_t rs2, int16_t imm, char *memory);
-void sh(riscv_cpu *state, uint8_t rs1, uint8_t rs2, int16_t imm, char *memory);
-void sw(riscv_cpu *state, uint8_t rs1, uint8_t rs2, int16_t imm, char *memory);
-
-int print_S(uint32_t offset, word *w)
+int display_S(word *w)
 {
-    printf("%08x: %s\tx%d, x%d, %d\t// 0x%x\n", offset, w->name, w->rs1, w->rs2, w->imm, w->imm);
+    printf("%s\tx%d, x%d, %d\t// 0x%x\n", w->name, w->rs1, w->rs2, w->imm, w->imm);
     return 0;
 }
 

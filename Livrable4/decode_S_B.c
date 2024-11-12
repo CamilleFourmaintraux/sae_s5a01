@@ -1,19 +1,10 @@
-int print_S_B(uint32_t offset, word *w);
-int execute_S_B(word *w, riscv_cpu *state, char *memory);
-void beq(riscv_cpu *state, int rs1, int rs2, int imm);
-void bne(riscv_cpu *state, int rs1, int rs2, int imm);
-void blt(riscv_cpu *state, int rs1, int rs2, int imm);
-void bge(riscv_cpu *state, int rs1, int rs2, int imm);
-void bltu(riscv_cpu *state, int rs1, int rs2, int imm);
-void bgeu(riscv_cpu *state, int rs1, int rs2, int imm);
-
-int print_S_B(uint32_t offset, word *w)
+int display_S_B(word *w)
 {
-    printf("%08x: %s\tx%d, x%d, %d\t// 0x%x\n", offset, w->name, w->rs1, w->rs2, w->imm, w->imm);
+    printf("%s\tx%d, x%d, %d\t// 0x%x\n", w->name, w->rs1, w->rs2, w->imm, w->imm);
     return 0;
 }
 
-int execute_S_B(word *w, riscv_cpu *state, char *memory)
+int execute_S_B(word *w, riscv_cpu *state)
 {
     char *name = w->name;
     uint8_t rs1 = w->rs1;

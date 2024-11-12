@@ -1,21 +1,4 @@
-typedef struct word
-{
-    char *name;
-    int encoding;
-    int8_t rd;
-    uint8_t rs1;
-    uint8_t rs2;
-    int32_t imm;
-} word;
 
-int init_word(word *w, char *name, int encoding, int8_t rd, uint8_t rs1, uint8_t rs2, int imm);
-int get_word(word *w, uint32_t bytes);
-int get_word_R(word *w, uint32_t bytes, instruction *insts_R, int size);
-int get_word_I(word *w, uint32_t bytes, instruction *insts_I, int size);
-int get_word_S_B(word *w, uint32_t bytes, instruction *insts_S, int size);
-int get_word_S(word *w, uint32_t bytes, instruction *insts_S, int size);
-int get_word_U(word *w, uint32_t bytes, instruction *insts_U, int size);
-int get_word_U_J(word *w, uint32_t bytes, instruction *insts_U, int size);
 
 
 enum encoding
@@ -41,6 +24,7 @@ int init_word(word *w, char *name, int encoding, int8_t rd, uint8_t rs1, uint8_t
     w->rs1 = rs1;
     w->rs2 = rs2;
     w->imm = imm;
+    w->ready = true;
     return 0;
 }
 
@@ -77,7 +61,7 @@ int get_word(word *w, uint32_t bytes)
         }
         else if (strcmp(et, "U") == 0)
         {
-            error = get_word_U(w, bytes, filtered_insts, size);
+            error = get_word_U(w, bytes, filtered_insts);
         }
         else if (strcmp(et, "S_B") == 0)
         {
@@ -85,7 +69,7 @@ int get_word(word *w, uint32_t bytes)
         }
         else if (strcmp(et, "U_J") == 0)
         {
-            error = get_word_U_J(w, bytes, filtered_insts, size);
+            error = get_word_U_J(w, bytes, filtered_insts);
         }
 
         if (error)
@@ -256,7 +240,7 @@ int get_word_S(word *w, uint32_t bytes, instruction *insts_S, int size)
     return 0;
 }
 
-int get_word_U(word *w, uint32_t bytes, instruction *insts_U, int size)
+int get_word_U(word *w, uint32_t bytes, instruction *insts_U)
 {
     uint8_t rd =        (bytes >> 7) & 0x1f;
     uint32_t imm_31_12 = bytes & 0xfffff000;
@@ -269,7 +253,7 @@ int get_word_U(word *w, uint32_t bytes, instruction *insts_U, int size)
     return 0;
 }
 
-int get_word_U_J(word *w, uint32_t bytes, instruction *insts_U, int size)
+int get_word_U_J(word *w, uint32_t bytes, instruction *insts_U)
 {
     uint8_t rd =         (bytes >> 7) & 0x1f;
     uint32_t imm_19_12 = (bytes >> 12) & 0xff;
@@ -282,6 +266,116 @@ int get_word_U_J(word *w, uint32_t bytes, instruction *insts_U, int size)
     {
         perror("Error while getting word with encoding U_J");
         return -1;
+    }
+    return 0;
+}
+
+uint32_t get_bytes_from_memory(char *memory, uint32_t addr)
+{
+    uint32_t bytes = (uint8_t)memory[addr]
+                   | (uint8_t)memory[addr+1] << 8
+                   | (uint8_t)memory[addr+2] << 16
+                   | (uint8_t)memory[addr+3] << 24;
+    return bytes;
+}
+
+int display(word *w)
+{
+    // vérifier si instruction existe
+    if (!w->ready)
+    {
+        // Si ce n'est pas le cas : message d'erreur et debug mode
+        printf("display_error: This word is not an instruction\n");
+        return 1;
+    }
+    else
+    {
+        int error = 0;
+        switch (w->encoding)
+        {
+            case R:
+                error = display_R(w);
+                break;
+            case I:
+                error = display_I(w);
+                break;
+            case S:
+                error = display_S(w);
+                break;
+            case U:
+                error = display_U(w);
+                break;
+            case S_B:
+                error = display_S_B(w);
+                break;
+            case U_J:
+                error = display_U_J(w);
+                break;
+            default:
+                error = 1;
+                break;
+        }
+
+        if (error)
+        {
+            // Si ce n'est pas le cas : message d'erreur et debug mode
+            printf("display_error: This word is not an instruction\n");
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int execute(word *w, riscv_cpu *state, char *memory)
+{
+    // vérifier si instruction existe
+    if (!w->ready)
+    {
+        // Si ce n'est pas le cas : message d'erreur et debug mode
+        printf("execution_error: Word at offset %02x with opcode is not an instruction\n", state->pc);
+        printf("going to step-by-step mode, type \"help\" to get the actions list\n\n");
+        state->pc += 4;
+        debug_mode = true;
+        return 1;
+    }
+    else
+    {
+        display(w);
+        int error = 0;
+        switch (w->encoding)
+        {
+            case R:
+                error = execute_R(w, state);
+                break;
+            case I:
+                error = execute_I(w, state, memory);
+                break;
+            case S:
+                error = execute_S(w, state, memory);
+                break;
+            case U:
+                error = execute_U(w, state);
+                break;
+            case S_B:
+                error = execute_S_B(w, state);
+                break;
+            case U_J:
+                error = execute_U_J(w, state);
+                break;
+            default:
+                error = 1;
+            break;
+        }
+
+        if (error)
+        {
+            // Si ce n'est pas le cas : message d'erreur et debug mode
+            printf("execution_error: Word at offset %02x with opcode is not an instruction\n", state->pc);
+            printf("going to step-by-step mode, type \"help\" to get the actions list\n\n");
+            state->pc += 4;
+            debug_mode = true;
+            return 1;
+        }
     }
     return 0;
 }

@@ -7,13 +7,9 @@
 #include <assert.h>
 #include <string.h>
 
-typedef struct riscv_cpu
-{
-    uint32_t regs[32];
-    uint32_t pc;
-} riscv_cpu;
 
-bool debug_mode = false;
+#include "structures.c"
+#include "functions.h"
 
 #include "instructions.c"
 #include "word.c"
@@ -24,12 +20,6 @@ bool debug_mode = false;
 #include "decode_S_B.c"
 #include "decode_U_J.c"
 
-int init_memory(char *memory, const char *binary_file, int size, int *program_size);
-uint32_t get_bytes_from_memory(char *memory, riscv_cpu *state);
-int display(int offset, word *w);
-int execute(word *w, riscv_cpu *state, char *memory);
-void emu_loop(struct riscv_cpu *state, char *memory, int memory_size);
-char **str_split(char *a_str, const char a_delim);
 
 #define DESC "Un décodeur d'instruction RISC-V RV32I\n\
 Utilisation: decode_riscv [OPTIONS] FICHIER_BIN ADRESSE_RESET [MEMOIRE]\n\
@@ -47,7 +37,7 @@ int reset_addr = 0;
 int main(int argc, char const *argv[])
 {
     char file[256];
-    int memory_size = DEFAULT_MEMORY_SIZE;
+    uint32_t memory_size = DEFAULT_MEMORY_SIZE;
     for(int i = 1; i < argc; i++) {
         const char *arg = argv[i];
         if (!strcmp(arg, "-h") || !strcmp(arg, "--help")) // Handling help option
@@ -169,14 +159,6 @@ int init_memory(char *memory, const char *binary_file, int size, int *program_si
     return 0;
 }
 
-uint32_t get_bytes_from_memory(char *memory, uint32_t addr)
-{
-    uint32_t bytes = (uint8_t)memory[addr]
-                   | (uint8_t)memory[addr+1] << 8
-                   | (uint8_t)memory[addr+2] << 16
-                   | (uint8_t)memory[addr+3] << 24;
-    return bytes;
-}
 
 #define debug_mode_action_list "\
 step : exécute l’instruction suivante ;\n\
@@ -189,7 +171,7 @@ exit : quitte l’émulateur.\n\n\
 regex_t regex;
 int reti;
 
-void emu_loop(struct riscv_cpu *state, char *memory, int memory_size)
+void emu_loop(struct riscv_cpu *state, char *memory, uint32_t memory_size)
 {
     reti = regcomp(&regex, "x/[A-fa-f0-9]+ 0x[A-fa-f0-9]+", REG_EXTENDED | REG_ICASE);
     if (reti)
@@ -237,14 +219,14 @@ void emu_loop(struct riscv_cpu *state, char *memory, int memory_size)
 
             // afficher l'instruction
             printf("pc: ");
-            if (w)
+            if ((bool) w->ready)
             {
-                display(state->pc, w);
+                printf("%08x: ", state->pc);
+                display(w);
             }
             else
             {
-            printf("out of memory\n");
-
+                printf("out of memory\n");
             }
             printf("////////////////////\n");
 
@@ -282,6 +264,10 @@ void emu_loop(struct riscv_cpu *state, char *memory, int memory_size)
             else if (strcmp(user_input, "reset") == 0)
             {
                 state->pc = reset_addr;
+                for(int i = 0; i < 32; i ++)
+                {
+                    state->regs[i] = 0;
+                }
                 continue;
             }
             else if (strcmp(user_input, "continue") == 0)
@@ -318,99 +304,8 @@ void emu_loop(struct riscv_cpu *state, char *memory, int memory_size)
     regfree(&regex);
 }
 
-int display(int offset, word *w)
-{
-    // vérifier si instruction existe
-    if (!w)
-    {
-        // Si ce n'est pas le cas : message d'erreur et debug mode
-        printf("display_error: Word at offset %02x with opcode is not an instruction\n", offset);
-        return 1;
-    }
-    else
-    {
-        int error = 0;
-        switch (w->encoding)
-        {
-            case R:
-                error = print_R(offset, w);
-                break;
-            case I:
-                error = print_I(offset, w);
-                break;
-            case S:
-                error = print_S(offset, w);
-                break;
-            case U:
-                error = print_U(offset, w);
-                break;
-            case S_B:
-                error = print_S_B(offset, w);
-                break;
-            case U_J:
-                error = print_U_J(offset, w);
-                break;
-            default:
-                error = 1;
-                break;
-        }
 
-        if (error)
-        {
-            // Si ce n'est pas le cas : message d'erreur et debug mode
-            printf("display_error: Word at offset %02x is not an instruction\n", offset);
-            return 1;
-        }
-    }
-    return 0;
-}
 
-int execute(word *w, riscv_cpu *state, char *memory)
-{
-    // vérifier si instruction existe
-    if (!w)
-    {
-        // Si ce n'est pas le cas : message d'erreur et debug mode
-        printf("execution_error: Word at offset %02x with opcode is not an instruction\n", state->pc);
-        return 1;
-    }
-    else
-    {
-        int error = 0;
-        switch (w->encoding)
-        {
-            case R:
-                error = execute_R(w, state, memory);
-                break;
-            case I:
-                error = execute_I(w, state, memory);
-                break;
-            case S:
-                error = execute_S(w, state, memory);
-                break;
-            case U:
-                error = execute_U(w, state, memory);
-                break;
-            case S_B:
-                error = execute_S_B(w, state, memory);
-                break;
-            case U_J:
-                error = execute_U_J(w, state, memory);
-                break;
-            default:
-                error = 1;
-            break;
-        }
-
-        if (error)
-        {
-            // Si ce n'est pas le cas : message d'erreur et debug mode
-            printf("execution_error: Word at offset %02x with opcode is not an instruction\n", state->pc);
-            return 1;
-        }
-    }
-    return 0;
-}
 
 char **str_split(char *a_str, const char a_delim)
 {

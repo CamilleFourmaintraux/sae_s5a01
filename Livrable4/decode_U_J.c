@@ -1,14 +1,10 @@
-int print_U_J(uint32_t offset, word *w);
-int execute_U_J(word *w, riscv_cpu *state, char *memory);
-void jal(riscv_cpu *state, int rd, int imm);
-
-int print_U_J(uint32_t offset, word *w)
+int display_U_J(word *w)
 {
-    printf("%08x: %s\tx%d, %d\t// 0x%x\n", offset, w->name, w->rd, w->imm, w->imm);
+    printf("%s\tx%d, %d\t// 0x%x\n", w->name, w->rd, w->imm, w->imm);
     return 0;
 }
 
-int execute_U_J(word *w, riscv_cpu *state, char *memory)
+int execute_U_J(word *w, riscv_cpu *state)
 {
     uint8_t rd = w->rd;
     int32_t imm = w->imm;
