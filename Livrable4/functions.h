@@ -3,6 +3,7 @@
 int init_memory(char *memory, const char *binary_file, int size, int *program_size);
 void emu_loop(struct riscv_cpu *state, char *memory, uint32_t memory_size);
 char **str_split(char *a_str, const char a_delim);
+void inthand();
 
 //// instructions ////
 

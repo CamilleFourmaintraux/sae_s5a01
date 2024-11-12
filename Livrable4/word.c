@@ -340,7 +340,6 @@ int execute(word *w, riscv_cpu *state, char *memory)
     }
     else
     {
-        display(w);
         int error = 0;
         switch (w->encoding)
         {

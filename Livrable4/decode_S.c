@@ -38,13 +38,38 @@ int execute_S(word *w, riscv_cpu *state, char *memory)
 void sb(riscv_cpu *state, uint8_t rs1, uint8_t rs2, int16_t imm, char *memory)
 {
     uint32_t address = state->regs[rs1] + imm;
-    memory[address] =  state->regs[rs2] & 0xff;
+    
+    switch (address) {
+        default:
+            memory[address] =  state->regs[rs2] & 0xff;
+            break;
+        case 0x40000004:
+            fprintf(stdout, "%c", state->regs[rs2] & 0xff);
+            break;
+        case 0x40000008:
+            fprintf(stderr, "%c", state->regs[rs2] & 0xff);
+            break;
+    }
+
     state->pc += 4;
 }
 
 void sh(riscv_cpu *state, uint8_t rs1, uint8_t rs2, int16_t imm, char *memory)
 {
     uint32_t address =  state->regs[rs1] + imm;
+
+    switch (address) {
+        default:
+            memory[address] =  state->regs[rs2] & 0xff;
+            break;
+        case 0x40000004:
+            fprintf(stdout, "%c", state->regs[rs2] & 0xff);
+            break;
+        case 0x40000008:
+            fprintf(stderr, "%c", state->regs[rs2] & 0xff);
+            break;
+    }
+    
     memory[address] =   state->regs[rs2] & 0xff;
     memory[address+1] = (state->regs[rs2] >> 8) & 0xff;
     state->pc += 4;
@@ -53,6 +78,18 @@ void sh(riscv_cpu *state, uint8_t rs1, uint8_t rs2, int16_t imm, char *memory)
 void sw(riscv_cpu *state, uint8_t rs1, uint8_t rs2, int16_t imm, char *memory)
 {
     uint32_t address = state->regs[rs1] + imm;
+    
+    switch (address) {
+        default:
+            memory[address] =  state->regs[rs2] & 0xff;
+            break;
+        case 0x40000004:
+            fprintf(stdout, "%c", state->regs[rs2] & 0xff);
+            break;
+        case 0x40000008:
+            fprintf(stderr, "%c", state->regs[rs2] & 0xff);
+            break;
+    }
     memory[address] =   (state->regs[rs2]) & 0xff;
     memory[address+1] = (state->regs[rs2] >> 8) & 0xff;
     memory[address+2] = (state->regs[rs2] >> 16) & 0xff;

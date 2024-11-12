@@ -6,6 +6,7 @@
 #include <regex.h>
 #include <assert.h>
 #include <string.h>
+#include <signal.h>
 
 
 #include "structures.c"
@@ -171,6 +172,13 @@ exit : quitte l’émulateur.\n\n\
 regex_t regex;
 int reti;
 
+volatile sig_atomic_t stop;
+
+void inthand() {
+    stop = 1;
+    printf("\nstopping gracefully...\n");
+}
+
 void emu_loop(struct riscv_cpu *state, char *memory, uint32_t memory_size)
 {
     reti = regcomp(&regex, "x/[A-fa-f0-9]+ 0x[A-fa-f0-9]+", REG_EXTENDED | REG_ICASE);
@@ -181,11 +189,11 @@ void emu_loop(struct riscv_cpu *state, char *memory, uint32_t memory_size)
     }
 
     word *w;
+    signal(SIGINT, inthand);
 
     // boucle infinie
-    for (;;)
+    while (!stop)
     {
-
         // Récupération du mot courrant
         if (state->pc <= memory_size)
         {

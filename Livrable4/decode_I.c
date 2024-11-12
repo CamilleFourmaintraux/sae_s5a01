@@ -95,9 +95,11 @@ int execute_I(word *w, riscv_cpu *state, char *memory)
     }
     else if (strcmp(name,"ebreak") == 0)
     {
-        process_semihosting(state, memory);
+        if(process_semihosting(state, memory))
+        {
+            debug_mode = true;
+        }
         state->pc += 4;
-        debug_mode = true;
     }
     else
     {
@@ -116,16 +118,38 @@ void addi(riscv_cpu *state, int rd, int rs1, int imm)
 void lb(riscv_cpu *state, int rd, int rs1, int imm, char *memory)
 {
     int address = state->regs[rs1] + imm;
-    char value = memory[address];
-    state->regs[rd] =  value;
+    char value = 0;
+
+    switch (address) {
+        default:
+            value = memory[address];
+            break;
+        case 0x40000004:
+            break;
+        case 0x40000008:
+            break;
+    }
+    
+    state->regs[rd] = value;
     state->pc += 4;
 }
 
 void lh(riscv_cpu *state, int rd, int rs1, int imm, char *memory)
 {
     int address = state->regs[rs1] + imm;
-    int16_t value = (uint8_t) memory[address]
+    int16_t value = 0;
+
+    switch (address) {
+        default:
+            value = (uint8_t) memory[address]
               | (uint8_t) memory[address+1] << 8;
+            break;
+        case 0x40000004:
+            break;
+        case 0x40000008:
+            break;
+    }
+
     state->regs[rd] =  value;
     state->pc += 4;
 }
@@ -133,10 +157,21 @@ void lh(riscv_cpu *state, int rd, int rs1, int imm, char *memory)
 void lw(riscv_cpu *state, int rd, int rs1, int imm, char *memory)
 {
     int address = state->regs[rs1] + imm;
-    int32_t value = (uint8_t) memory[address]
+    int32_t value = 0;
+
+    switch (address) {
+        default:
+            value = (uint8_t) memory[address]
               | (uint8_t) memory[address+1] << 8
               | (uint8_t) memory[address+2] << 16
               | (uint8_t) memory[address+3] << 24;
+            break;
+        case 0x40000004:
+            break;
+        case 0x40000008:
+            break;
+    }
+
     state->regs[rd] =  value;
     state->pc += 4;
 }
@@ -144,7 +179,19 @@ void lw(riscv_cpu *state, int rd, int rs1, int imm, char *memory)
 void lbu(riscv_cpu *state, int rd, int rs1, int imm, char *memory)
 {
     int address = state->regs[rs1] + imm;
-    uint8_t value = memory[address];
+    uint8_t value = 0;
+
+    switch (address) {
+        default:
+            value = (uint8_t) memory[address]
+                  | (uint8_t) memory[address+1] << 8;
+            break;
+        case 0x40000004:
+            break;
+        case 0x40000008:
+            break;
+    }
+
     state->regs[rd] =  value;
     state->pc += 4;
 }
@@ -152,8 +199,19 @@ void lbu(riscv_cpu *state, int rd, int rs1, int imm, char *memory)
 void lhu(riscv_cpu *state, int rd, int rs1, int imm, char *memory)
 {
     int address = state->regs[rs1] + imm;
-    uint16_t value = (uint8_t) memory[address]
+    uint16_t value = 0;
+
+    switch (address) {
+        default:
+            value = (uint8_t) memory[address]
               | (uint8_t) memory[address+1] << 8;
+            break;
+        case 0x40000004:
+            break;
+        case 0x40000008:
+            break;
+    }
+
     state->regs[rd] =  value;
     state->pc += 4;
 }
@@ -244,31 +302,32 @@ int process_semihosting(riscv_cpu *state, char *memory)
     get_previous_word(pw, state, memory);
     if (!pw->ready)
     {
+        free(pw);
         return -1;
     }
 
-    display(pw);
-
     if (strcmp(pw->name, "slli") != 0 || pw->rd != 0 || pw->rs1 != 0 || pw->imm != 0x1f)
     {
-        return 0;
+        free(pw);
+        return 1;
     }
 
     word *nw = malloc(sizeof(word));
     get_next_word(nw, state, memory);
     if (!pw->ready)
     {
+        free(pw);
+        free(nw);
         return -1;
     }
 
-    display(nw);
-
     if (strcmp(nw->name, "srai") != 0 || nw->rd != 0 || nw->rs1 != 0 || nw->imm != 0x407)
     {
-        return 0;
+        free(pw);
+        free(nw);
+        return 1;
     }
     
-    printf("match !\n");
 
     uint32_t operation = state->regs[10];
     uint32_t parameter = state->regs[11];
@@ -277,12 +336,24 @@ int process_semihosting(riscv_cpu *state, char *memory)
         default:
             break;
         case SYS_WRITEC:
-            printf("print byte from %08x", parameter);
+            fprintf(stdout, "%c", memory[parameter]);
             break;
         case SYS_WRITE0:
-            printf("print string from %08x", parameter);
+            bool exit = false;
+            uint32_t address = parameter;
+            while(!exit)
+            {
+                fprintf(stdout, "%c", memory[address]);
+                if (memory[address] == '\0')
+                {
+                    exit = true;
+                }
+                address += 1;
+            }
             break;
     }
-    printf("\n");
+    free(pw);
+    free(nw);
+
     return 0;
 }
