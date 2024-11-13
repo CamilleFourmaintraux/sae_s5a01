@@ -336,9 +336,12 @@ int process_semihosting(riscv_cpu *state, char *memory)
         default:
             break;
         case SYS_WRITEC:
+        {
             fprintf(stdout, "%c", memory[parameter]);
             break;
+        }
         case SYS_WRITE0:
+        {
             bool exit = false;
             uint32_t address = parameter;
             while(!exit)
@@ -351,6 +354,7 @@ int process_semihosting(riscv_cpu *state, char *memory)
                 address += 1;
             }
             break;
+        }
     }
     free(pw);
     free(nw);
