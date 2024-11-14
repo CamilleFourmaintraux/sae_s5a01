@@ -26,13 +26,13 @@ void print_instruction(instruction inst);
 int filter(instruction *src, int size_src, instruction *dest, int filter, uint8_t val);
 int slice_instructions(instruction *src, instruction *dest, int start, int end);
 int slice_ints(int *src, int *dest, int start, int end);
-void decode_R(uint32_t offset, uint32_t word, instruction *insts_R, int size);
-void decode_I(uint32_t offset, uint32_t word, instruction *insts_I, int size);
-void decode_S(uint32_t offset, uint32_t word, instruction *insts_S, int size);
-void decode_U(uint32_t offset, uint32_t word, instruction *insts_U, int size);
-void decode_S_B(uint32_t offset, uint32_t word, instruction *insts_S, int size);
-void decode_U_J(uint32_t offset, uint32_t word, instruction *insts_U, int size);
-void to_lowercase(char *string, char *lowercase);
+int decode_R(uint32_t offset, uint32_t word, instruction *insts_R, int size);
+int decode_I(uint32_t offset, uint32_t word, instruction *insts_I, int size);
+int decode_S(uint32_t offset, uint32_t word, instruction *insts_S, int size);
+int decode_U(uint32_t offset, uint32_t word, instruction *insts_U, int size);
+int decode_S_B(uint32_t offset, uint32_t word, instruction *insts_S, int size);
+int decode_U_J(uint32_t offset, uint32_t word, instruction *insts_U, int size);
+int to_lowercase(char *string, char *lowercase);
 
 
 
@@ -51,45 +51,50 @@ enum filters
 };
 
 struct instruction insts[] = {
-    {"BEQ", "BRANCH", 0b1100011, "S_B", 0b000},
-    {"BNE", "BRANCH", 0b1100011, "S_B", 0b001},
-    {"BLT", "BRANCH", 0b1100011, "S_B", 0b100},
-    {"BGE", "BRANCH", 0b1100011, "S_B", 0b101},
-    {"BLTU", "BRANCH", 0b1100011, "S_B", 0b110},
-    {"BGEU", "BRANCH", 0b1100011, "S_B", 0b111},
-    {"LB", "LOAD", 0b0000011, "I", 0b000},
-    {"LH", "LOAD", 0b0000011, "I", 0b001},
-    {"LW", "LOAD", 0b0000011, "I", 0b010},
-    {"LBU", "LOAD", 0b0000011, "I", 0b100},
-    {"LHU", "LOAD", 0b0000011, "I", 0b101},
-    {"FENCE", "MISC-MEM", 0b0001111, "I", 0b000},
-    {"ADDI", "OP-IMM", 0b0010011, "I", 0b000},
-    {"SLTIU", "OP-IMM", 0b0010011, "I", 0b010},
-    {"SLTI", "OP-IMM", 0b0010011, "I", 0b011},
-    {"XORI", "OP-IMM", 0b0010011, "I", 0b100},
-    {"ORI", "OP-IMM", 0b0010011, "I", 0b110},
-    {"ANDI", "OP-IMM", 0b0010011, "I", 0b111},
-    {"SLLI", "OP-IMM", 0b0010011, "I", 0b001},
-    {"SRLI", "OP-IMM", 0b0010011, "I", 0b101, 0b0000000},
-    {"SRAI", "OP-IMM", 0b0010011, "I", 0b101, 0b0100000},
-    {"JALR", "JALR", 0b1100111, "I"},
-    {"EBREAK", "SYSTEM", 0b1110011, "I", 0b000, 0b000000000001},
-    {"JAL", "JAL", 0b1101111, "U_J"},
-    {"ADD", "OP", 0b0110011, "R", 0b000, 0b0000000},
-    {"SUB", "OP", 0b0110011, "R", 0b000, 0b0100000},
-    {"SLL", "OP", 0b0110011, "R", 0b001},
-    {"SLT", "OP", 0b0110011, "R", 0b010},
-    {"SLTU", "OP", 0b0110011, "R", 0b011},
-    {"XOR", "OP", 0b0110011, "R", 0b100},
-    {"SRL", "OP", 0b0110011, "R", 0b101, 0b0000000},
-    {"SRA", "OP", 0b0110011, "R", 0b101, 0b0100000},
-    {"OR", "OP", 0b0110011, "R", 0b110},
-    {"AND", "OP", 0b0110011, "R", 0b111},
-    {"SB", "STORE", 0b0100011, "S", 0b000},
-    {"SH", "STORE", 0b0100011, "S", 0b001},
-    {"SW", "STORE", 0b0100011, "S", 0b010},
-    {"AUIPC", "AUIPC", 0b0010111, "U"},
-    {"LUI", "LUI", 0b0110111, "U"},
+    {"beq", "BRANCH", 0b1100011, "S_B", 0b000},
+    {"bne", "BRANCH", 0b1100011, "S_B", 0b001},
+    {"blt", "BRANCH", 0b1100011, "S_B", 0b100},
+    {"bge", "BRANCH", 0b1100011, "S_B", 0b101},
+    {"bltu", "BRANCH", 0b1100011, "S_B", 0b110},
+    {"bgeu", "BRANCH", 0b1100011, "S_B", 0b111},
+
+    {"lb", "LOAD", 0b0000011, "I", 0b000},
+    {"lh", "LOAD", 0b0000011, "I", 0b001},
+    {"lw", "LOAD", 0b0000011, "I", 0b010},
+    {"lbu", "LOAD", 0b0000011, "I", 0b100},
+    {"lhu", "LOAD", 0b0000011, "I", 0b101},
+    {"fence", "MISC-MEM", 0b0001111, "I", 0b000},
+    {"addi", "OP-IMM", 0b0010011, "I", 0b000},
+    {"sltiu", "OP-IMM", 0b0010011, "I", 0b010},
+    {"slti", "OP-IMM", 0b0010011, "I", 0b011},
+    {"xori", "OP-IMM", 0b0010011, "I", 0b100},
+    {"ori", "OP-IMM", 0b0010011, "I", 0b110},
+    {"andi", "OP-IMM", 0b0010011, "I", 0b111},
+    {"slli", "OP-IMM", 0b0010011, "I", 0b001},
+    {"srli", "OP-IMM", 0b0010011, "I", 0b101, 0b0000000},
+    {"srai", "OP-IMM", 0b0010011, "I", 0b101, 0b0100000},
+    {"jalr", "JALR", 0b1100111, "I"},
+    {"ebreak", "SYSTEM", 0b1110011, "I", 0b000, 0b000000000001},
+
+    {"jal", "JAL", 0b1101111, "U_J"},
+
+    {"add", "OP", 0b0110011, "R", 0b000, 0b0000000},
+    {"sub", "OP", 0b0110011, "R", 0b000, 0b0100000},
+    {"sll", "OP", 0b0110011, "R", 0b001},
+    {"slt", "OP", 0b0110011, "R", 0b010},
+    {"sltu", "OP", 0b0110011, "R", 0b011},
+    {"xor", "OP", 0b0110011, "R", 0b100},
+    {"srl", "OP", 0b0110011, "R", 0b101, 0b0000000},
+    {"sra", "OP", 0b0110011, "R", 0b101, 0b0100000},
+    {"or", "OP", 0b0110011, "R", 0b110},
+    {"and", "OP", 0b0110011, "R", 0b111},
+
+    {"sb", "STORE", 0b0100011, "S", 0b000},
+    {"sh", "STORE", 0b0100011, "S", 0b001},
+    {"sw", "STORE", 0b0100011, "S", 0b010},
+    
+    {"auipc", "AUIPC", 0b0010111, "U"},
+    {"lui", "LUI", 0b0110111, "U"},
 };
 const int SIZE_INSTS = sizeof(insts) / sizeof(insts[0]);
 
@@ -185,35 +190,40 @@ int read_32b(const uint32_t word, uint32_t offset)
 
     if (!size)
     {
-        printf("Intruction 0x%08x is not supported for word %08x at offset %08x ", word, word, offset);
+        printf("Word at offset %02x is not an instruction", offset);
     }
     else
     {
+        int error = 0;
         char *et = filtered_insts[0].encoding_type;
         if (strcmp(et,"R") == 0)
         {
-            decode_R(offset, word, filtered_insts, size);
+            error = decode_R(offset, word, filtered_insts, size);
         }
         else if (strcmp(et,"I") == 0)
         {
-            decode_I(offset, word, filtered_insts, size);
+            error = decode_I(offset, word, filtered_insts, size);
         }
         else if (strcmp(et,"S") == 0)
         {
-            decode_S(offset, word, filtered_insts, size);
+            error = decode_S(offset, word, filtered_insts, size);
         }
         else if (strcmp(et,"U") == 0)
         {
-            decode_U(offset, word, filtered_insts, size);
+            error = decode_U(offset, word, filtered_insts, size);
         }
         else if (strcmp(et,"S_B") == 0)
         {
-            decode_S_B(offset, word, filtered_insts, size);
+            error = decode_S_B(offset, word, filtered_insts, size);
         }
         else if (strcmp(et,"U_J") == 0)
         {
-            decode_U_J(offset, word, filtered_insts, size);
+            error = decode_U_J(offset, word, filtered_insts, size);
         }
+        if(error)
+        {
+            printf("Word at offset %02x is not an instruction", offset);
+        } 
     }
     printf("\n");
     return EXIT_SUCCESS;
@@ -251,10 +261,10 @@ int filter(instruction *src, int size_src, instruction *dest, int filter, uint8_
     return index;
 }
 
-void decode_R(uint32_t offset, uint32_t word, instruction *insts_R, int size)
+int decode_R(uint32_t offset, uint32_t word, instruction *insts_R, int size)
 {
     uint8_t rd = (word >> 7) & 0x1f;
-    uint8_t funct3 = (word >> 12) & 0x3;
+    uint8_t funct3 = (word >> 12) & 0x7;
     uint8_t rs1 = (word >> 15) & 0x1f;
     uint8_t rs2 = (word >> 20) & 0x1f;
     uint8_t funct7 = (word >> 25) & 0x7f;
@@ -281,19 +291,28 @@ void decode_R(uint32_t offset, uint32_t word, instruction *insts_R, int size)
         final_inst = f_f7[0];
         inst_found = true;
     }
+    
+    if(!inst_found)
+    {
+        return -1;
+    }
 
-    char name[strlen(final_inst.inst_name)];
-    to_lowercase(final_inst.inst_name, name);
+    char *name = final_inst.inst_name;
     
     printf("%08x: %s\t\tx%d, x%d, x%d", offset, name, rd, rs1, rs2);
+    return 0;
 }
 
-void decode_I(uint32_t offset, uint32_t word, instruction *insts_I, int size)
+int decode_I(uint32_t offset, uint32_t word, instruction *insts_I, int size)
 {
     uint8_t rd = (word >> 7) & 0x1f;
     uint8_t funct3 = (word >> 12) & 0x7;
     uint8_t rs1 = (word >> 15) & 0x1f;
-    uint8_t imm = (word >> 20) & 0x7ff;
+    int imm_11_0 =    (word >> 20) & 0xfff;
+    if ((imm_11_0 >> 11) & 1)
+    {
+        imm_11_0 = imm_11_0 | 0xfffff000;
+    } 
     uint8_t funct7 = (word >> 25) & 0x7f;
 
     instruction final_inst;
@@ -304,14 +323,6 @@ void decode_I(uint32_t offset, uint32_t word, instruction *insts_I, int size)
         final_inst = insts_I[0];
         inst_found = true;
     }
-
-    // printf("\n");
-    // printf("funct3 : %02x, funct7 : %02x\n", funct3, funct7);
-    // for(int i = 0; i < size; i++)
-    // {
-    //     print_instruction(insts_I[i]);
-    // }
-    // printf("\n");
 
     instruction f_f3[size];
     if((size = filter(insts_I, size, f_f3, FUNCT_3, funct3)) == 1 && !inst_found)
@@ -330,48 +341,32 @@ void decode_I(uint32_t offset, uint32_t word, instruction *insts_I, int size)
     
     if(!inst_found)
     {
-        printf("Nothing found\n");
-        return;
+        return -1;
     }
 
-    char name[strlen(final_inst.inst_name)];
-    to_lowercase(final_inst.inst_name, name);
+    char *name = final_inst.inst_name;
 
     printf("%08x: %s", offset, name);
     if(strcmp(name, "ebreak"))
     {
-        printf("\t\tx%d, x%d, %d\t// 0x%x", rd, rs1, imm, imm);
+        printf("\t\tx%d, x%d, %d\t// 0x%x", rd, rs1, imm_11_0, imm_11_0);
     }
+        return 0;
 }
 
-void decode_S(uint32_t offset, uint32_t word, instruction *insts_S, int size)
+int decode_S(uint32_t offset, uint32_t word, instruction *insts_S, int size)
 {
-    // int imm_1_array[5];
-    // slice_ints(bits, imm_1_array, 7, 12);
-    // uint8_t imm_1 = array_to_int(imm_1_array, 5);
-    uint8_t imm_1 = (word >> 7) & 0x1f;
-
-    // int funct3_array[3];
-    // slice_ints(bits, funct3_array, 12, 15);
-    // uint8_t funct3 = array_to_int(funct3_array, 3);
-    uint8_t funct3 = (word >> 12) & 0xef;
-
-    // int rs1_array[5];
-    // slice_ints(bits, rs1_array, 15, 20);
-    // uint8_t rs1 = array_to_int(rs1_array, 5);
+    uint8_t funct3 = (word >> 12) & 0x7;
     uint8_t rs1 = (word >> 15) & 0x1f;
+    uint8_t rs2 = (word >> 20) & 0x1f;
     
-    // int rs2_array[5];
-    // slice_ints(bits, rs2_array, 20, 25);
-    // uint8_t rs2 = array_to_int(rs2_array, 5);
-    uint8_t rs2 = (word >> 20) & 0x1f;
-
-    // int imm_2_array[7];
-    // slice_ints(bits, imm_2_array, 25, 32);
-    // uint8_t imm_2 = array_to_int(imm_2_array, 7);
-    uint8_t imm_2 = (word >> 25) & 0x7f;
-
-    uint16_t imm = (imm_2 << 5) | imm_1;
+    uint8_t imm_11_5 = (word >> 25) & 0x7f;
+    uint8_t imm_4_0 = (word >> 7)   & 0x1f;
+    int16_t imm = imm_11_5 << 5 | imm_4_0;
+    if ((imm >> 11) & 1)
+    {
+        imm = imm | 0xfffff000;
+    }
 
     instruction final_inst;
     bool inst_found = false;
@@ -388,41 +383,44 @@ void decode_S(uint32_t offset, uint32_t word, instruction *insts_S, int size)
         final_inst = f_f3[0];
         inst_found = true;
     }
+    
+    if(!inst_found)
+    {
+        return -1;
+    }
 
-    char name[strlen(final_inst.inst_name)];
-    to_lowercase(final_inst.inst_name, name);
+    char *name = final_inst.inst_name;
 
     printf("%08x: %s\t\tx%d, x%d, %d\t// 0x%x", offset, name, rs1, rs2, imm, imm);
+    return 0;
 }
 
-void decode_U(uint32_t offset, uint32_t word, instruction *insts_U, int size)
+int decode_U(uint32_t offset, uint32_t word, instruction *insts_U, int size)
 {
-    // int rd_array[5];
-    // slice_ints(bits, rd_array, 7, 12);
-    // uint8_t rd = array_to_int(rd_array, 5);
     uint8_t rd = (word >> 7) & 0x1f;
+    uint32_t imm_31_12 = word & 0xfffff000;
 
-    // int imm_array[19];
-    // slice_ints(bits, imm_array, 12, 31);
-    // uint32_t imm = array_to_int(imm_array, 19);
-    uint32_t imm = (word >> 12) && 0x7ffff;
-
-    char name[strlen(insts_U->inst_name)];
-    to_lowercase(insts_U->inst_name, name);
-
-    printf("%08x: %s\t\tx%d, %d\t// 0x%x", offset, name, rd, imm, imm);
+    char *name = insts_U->inst_name;
+    
+    printf("%08x: %s\t\tx%d, %d\t// 0x%x", offset, name, rd, imm_31_12, imm_31_12);
+    return 0;
 }
 
-void decode_S_B(uint32_t offset, uint32_t word, instruction *insts_S, int size)
+int decode_S_B(uint32_t offset, uint32_t word, instruction *insts_S, int size)
 {
-    uint8_t imm_1 = (word >> 7) & 0x1;
-    uint8_t imm_2 = (word >> 8) & 0xf;
-    uint8_t funct3 = (word >> 12) & 0x3;
+    uint8_t funct3 = (word >> 12) & 0x7;
     uint8_t rs1 = (word >> 15) & 0x1f;
     uint8_t rs2 = (word >> 20) & 0x1f;
-    uint8_t imm_3 = (word >> 25) & 0x2f;
-    uint8_t imm_4 = (word >> 31) & 0x1;
-    uint16_t imm = (imm_4 << 11) | (imm_3 << 5) | (imm_2 << 1) | imm_1;
+
+    uint8_t imm_11  = (word >> 7) & 0x1;
+    uint8_t imm_1_4 = (word >> 8) & 0xf;
+    uint8_t imm_5_10 = (word >> 25) & 0x3f;
+    uint8_t imm_12 = (word >> 31) & 0x1;
+    int32_t imm = imm_1_4 << 1 | imm_5_10 << 5 | imm_11 << 11 | imm_12 << 12;
+    if ((imm >> 12) & 1)
+    {
+        imm = imm | 0xfffff000;
+    }
 
     instruction final_inst;
     bool inst_found = false;
@@ -440,14 +438,32 @@ void decode_S_B(uint32_t offset, uint32_t word, instruction *insts_S, int size)
         inst_found = true;
     }
 
-    char name[strlen(final_inst.inst_name)];
-    to_lowercase(final_inst.inst_name, name);
+    if(!inst_found)
+    {
+        return -1;
+    }
+
+    char *name = final_inst.inst_name;
 
     printf("%08x: %s\t\tx%d, x%d, %d\t// 0x%x", offset, name, rs1, rs2, imm, imm);
+    return 0;
 }
 
-void decode_U_J(uint32_t offset, uint32_t word, instruction *insts_U, int size)
+int decode_U_J(uint32_t offset, uint32_t word, instruction *insts_U, int size)
 {
+<<<<<<<< HEAD:Livrable2/riscv-disas.c
+    uint8_t rd =        (word >> 7) & 0x1f;
+    uint8_t imm_19_12 = (word >> 12) & 0xff;
+    uint8_t imm_11 =    (word >> 20) & 0x1;
+    uint16_t imm_10_1 = (word >> 21) & 0x3ff;
+    uint8_t imm_20 =    (word >> 31) & 0x1;
+    int32_t imm = (imm_20 << 20)
+                | (imm_19_12 << 12)
+                | (imm_11 << 11)
+                | (imm_10_1 << 1)
+                | 0x0;
+    if ((imm >> 19) & 1)
+========
     uint8_t rd = (word >> 7) & 0x1f;
 
     // Extraction des différents fragments de l'immédiat
@@ -468,8 +484,12 @@ void decode_U_J(uint32_t offset, uint32_t word, instruction *insts_U, int size)
 void to_lowercase(char *string, char *lowercase)
 {
     for(int i = 0; i <= strlen(string); i++)
+>>>>>>>> main:Livrable2/disas.c
     {
-        lowercase[i] = string[i] + 32;
+        imm = imm | 0xfff00000;
     }
-    lowercase[strlen(string)] = '\0';
+
+    char *name = insts_U->inst_name;
+    printf("%08x: %s\t\tx%d, %d\t// 0x%x", offset, name, rd, imm, imm);
+    return 0;
 }

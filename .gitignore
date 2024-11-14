@@ -5,5 +5,7 @@
 !.gitignore
 !.c
 
+res/unit-tests
+
 # ...even if they are in subdirectories
 !*/
