@@ -261,6 +261,7 @@ void emu_loop(struct riscv_cpu *state, char *memory, uint32_t memory_size)
                 char **values = str_split(user_input, ' ');
                 int size = (int)strtol(str_split(values[0], '/')[1], NULL, 10);
                 int address = (int)strtol(values[1], NULL, 16);
+                free(values);
                 printf("displaying %d bytes at address 0x%x:\n", size, address);
                 for(int i = 0; i < size; i++)
                 {

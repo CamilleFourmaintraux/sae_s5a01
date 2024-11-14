@@ -44,52 +44,8 @@ int reset_addr = 0;
 
 int main(int argc, char const *argv[])
 {
-    /* if (argc < 2)
-    {
-        printf("error: invalid parameter.\n");
-        printf(DESC);
-        return -1;
-    }
-    const char *arg = argv[1];
-    if (arg[0] == '-')
-    {
-        if (strcmp("-h", arg) == 0 || strcmp("--help", arg) == 0)
-        {
-            printf(DESC);
-            return 0;
-        }
-        else
-        {
-            printf("error: invalid parameter \"%s\".\n", arg);
-            printf(DESC);
-            return -1;
-        }
-    }
-    else if (argc >= 3 && argc <= 4)
-    {
-        const char *file = argv[1];
-        reset_addr = strtol(argv[2], NULL, 16);
-        int memory_size = argc == 4 ? argv[3][0] : DEFAULT_MEMORY_SIZE;
-        memory_size *= 1024;
-
-        riscv_cpu *state = malloc(sizeof(riscv_cpu));
-        state->pc = reset_addr;
-        char memory[memory_size];
-        int program_size;
-        if (init_memory(memory, file, memory_size, &program_size) != 0)
-        {
-            perror("error: not enough memory.");
-            return 1;
-        }
-        
-        emu_loop(state, memory, memory_size);
-        free(state);
-    } */
-
     char file[256];
-
     int memory_size = DEFAULT_MEMORY_SIZE;
-
     for(int i = 1; i < argc; i++) {
         const char *arg = argv[i];
         if (!strcmp(arg, "-h") || !strcmp(arg, "--help")) // Handling help option
@@ -297,6 +253,8 @@ void emu_loop(struct riscv_cpu *state, char *memory, int memory_size)
 
                 int size = (int)strtol(str_split(values[0], '/')[1], NULL, 10);
                 int address = (int)strtol(values[1], NULL, 16);
+
+                free(values);
 
                 printf("displaying %d bytes at address 0x%x:\n", size, address);
                 for(int i = 0; i < size; i++)

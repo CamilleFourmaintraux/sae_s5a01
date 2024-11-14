@@ -95,7 +95,7 @@ int execute_I(word *w, riscv_cpu *state, char *memory)
     }
     else if (strcmp(name,"ebreak") == 0)
     {
-        if(process_semihosting(state, memory))
+        if(process_semihosting(w, state, memory))
         {
             debug_mode = true;
         }
@@ -293,10 +293,12 @@ int get_next_word(word *w, riscv_cpu *state, char *memory)
 
 enum semihosting_operations {
     SYS_WRITEC = 0x03,
-    SYS_WRITE0 = 0x04
+    SYS_WRITE0 = 0x04,
+    TEST_SUCCESS = 0x101,
+    TEST_FAIL = 0x102,
 };
 
-int process_semihosting(riscv_cpu *state, char *memory)
+int process_semihosting(word *w, riscv_cpu *state, char *memory)
 {
     word *pw = malloc(sizeof(word));
     get_previous_word(pw, state, memory);
@@ -354,6 +356,24 @@ int process_semihosting(riscv_cpu *state, char *memory)
                 address += 1;
             }
             break;
+        }
+        case TEST_SUCCESS:
+        {
+            fprintf(stdout, "TEST SUCCESS\n");
+            free(w);
+            free(pw);
+            free(nw);
+            free(state);
+            exit(0);
+        }
+        case TEST_FAIL:
+        {
+            fprintf(stderr, "TEST FAILED : test #%d\n", parameter);
+            free(w);
+            free(pw);
+            free(nw);
+            free(state);
+            exit(1);
         }
     }
     free(pw);

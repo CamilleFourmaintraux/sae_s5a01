@@ -46,7 +46,7 @@ void srai(riscv_cpu *state, int rd, int rs1, uint32_t imm);
 void jalr(riscv_cpu *state, int rd, int rs1, uint32_t imm);
 int get_previous_word(word *w, riscv_cpu *state, char *memory);
 int get_next_word(word *w, riscv_cpu *state, char *memory);
-int process_semihosting(riscv_cpu *state, char *memory);
+int process_semihosting(word *w, riscv_cpu *state, char *memory);
 
 //// decode_R ////
 
