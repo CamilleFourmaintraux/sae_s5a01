@@ -1,5 +1,11 @@
-.vscode
+# Ignore everything
+*
 
+# But not these files...
+!.gitignore
 !.c
 
 res/unit-tests
+
+# ...even if they are in subdirectories
+!*/

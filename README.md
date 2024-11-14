@@ -1,93 +1,74 @@
-# SAE_S5A01
+# SAE S5.A.01
 
+S5.A.01 - BUT3A, développement avancé - projet émulateur
 
+## Objectifs
 
-## Getting started
+Dans le cadre de cette SAÉ, vous allez être confronté.e.s au développement d’un logiciel qui sort du périmètre dans lequel vous avez l’habitude d’évoluer dans les différentes ressources du BUT. L’objectif de la SAÉ est triple :
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+- apprendre un nouveau langage de programmation, voire un nouveau paradigme de programmation (ou au moins faire utiliser un autre langage que Java ou Javascript) ;
+- (re)découvrir le fonctionnement d’un processeur ;
+- écrire un programme respectant une spécification stricte.
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+Pour répondre à ces objectifs, vous allez développer un logiciel permettant d’émuler un ordinateur basé sur un processeur RISC-V, en utilisant le langage de programmation de votre choix. 
 
-## Add your files
+## Livrable 1: un premier décodeur
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+Un décodeur d'instruction RISC-V RV32I
 
-```
-cd existing_repo
-git remote add origin https://gitlab.univ-lille.fr/camille.fourmaintraux.etu/sae_s5a01.git
-git branch -M main
-git push -uf origin main
-```
+### Utilisation
 
-## Integrate with your tools
+Commande: decode_riscv [OPTIONS] FICHIER_BIN
 
-- [ ] [Set up project integrations](https://gitlab.univ-lille.fr/camille.fourmaintraux.etu/sae_s5a01/-/settings/integrations)
+Arguments:
+  FICHIER_BIN      Un fichier au format binaire contenant les instructions à décoder
 
-## Collaborate with your team
+Options:
+  -h               Affiche ce message d'aide
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+### Sortie
 
-## Test and Deploy
+La sortie du programme respecte scrupuleusement6 le format CSV suivant:
 
-Use the built-in continuous integration in GitLab.
+- Chaque mot de 32 bits déclenchera l’affichage d’une ligne sur la sortie standard.
+- Chaque ligne contiendra les valeurs suivantes, séparées par une virgule :
+    - offset: à combien d’octets se situe le mot de 32 bits depuis le début du fichier, en hexadecimal,
+    - valeur: la valeur du mot de 32 bits, affiché en hexadecimal,
+    - opcode: le type d’opcode (BRANCH, OP-IMM… c.f. tableau 1),
+    - encoding: le type d’encodage à utiliser (I, SB, R, S, UJ ou U, c.f. tableau 1)
+- La première ligne doit contenir le nom des champs.
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+## Livrable 2 : un désassembleur complet
 
-***
+Un désassembleur RISC-V pour le jeu d'instruction RV32I
 
-# Editing this README
+### Utilisation
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+Commande: disas [OPTIONS] FICHIER_BIN
 
-## Suggestions for a good README
+Arguments:
+  FICHIER_BIN          Un fichier contenant les instructions à désassembler
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+Options:
+  -h                   Affiche ce message d'aide
 
-## Name
-Choose a self-explaining name for your project.
+### Sortie
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+Le programme affiche sur la sortie standard, une instruction complètement décodée par ligne. Le format de la sortie est le suivant :
+- Les registres sont écrits x0, x1, …, x31 ;
+- Les valeurs immédiates sont affichées en décimal (e.g. 10, -12,…) ;
+- Les opérandes d’une instructions sont séparées par une virgule.
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+Les valeurs immédiates sont affichées telles qu’elle seront utilisées par la processeur (c’est à dire avec extention du bit de signe et décalage éventuel, comme dans le cas de l’instruction ___lui___ par exemple).
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+Pour rendre l’utilisation du désassembleur plus pratique, l’offset de chaque instruction est indiqué en début de chaque ligne et la valeur immédiate est également affichée en hexadécimal en commentaire. 
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+## Auteurs
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+Delin Noé
+- Mail : noe.delin.etu@univ-lille.fr
+- Gitlab :[@noe.delin.etu](https://gitlab.univ-lille.fr/noe.delin.etu)
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+Camille Fourmaintraux
+- Mail : camille.fourmaintraux.etu@univ-lille.fr
+- Gitlab : [@camille.fourmaintraux.etu](https://gitlab.univ-lille.fr/camille.fourmaintraux.etu)

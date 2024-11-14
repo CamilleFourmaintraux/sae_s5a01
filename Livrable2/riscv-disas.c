@@ -451,6 +451,7 @@ int decode_S_B(uint32_t offset, uint32_t word, instruction *insts_S, int size)
 
 int decode_U_J(uint32_t offset, uint32_t word, instruction *insts_U, int size)
 {
+<<<<<<<< HEAD:Livrable2/riscv-disas.c
     uint8_t rd =        (word >> 7) & 0x1f;
     uint8_t imm_19_12 = (word >> 12) & 0xff;
     uint8_t imm_11 =    (word >> 20) & 0x1;
@@ -462,6 +463,28 @@ int decode_U_J(uint32_t offset, uint32_t word, instruction *insts_U, int size)
                 | (imm_10_1 << 1)
                 | 0x0;
     if ((imm >> 19) & 1)
+========
+    uint8_t rd = (word >> 7) & 0x1f;
+
+    // Extraction des différents fragments de l'immédiat
+    uint32_t imm20 = (word >> 31) & 0x1;    // bit [31]
+    uint32_t imm10_1 = (word >> 21) & 0x3FF; // bits [30:21]
+    uint32_t imm11 = (word >> 20) & 0x1;    // bit [20]
+    uint32_t imm19_12 = (word >> 12) & 0xFF; // bits [19:12]
+    
+    // Reconstruction du décalage immédiat signé (21 bits)
+    int32_t imm = (imm20 << 20) | (imm19_12 << 12) | (imm11 << 11) | (imm10_1 << 1);
+
+    char name[strlen(insts_U->inst_name)];
+    to_lowercase(insts_U->inst_name, name);
+
+    printf("%08x: %s\t\tx%d, %d\t// 0x%x", offset, name, rd, imm, imm);
+}
+
+void to_lowercase(char *string, char *lowercase)
+{
+    for(int i = 0; i <= strlen(string); i++)
+>>>>>>>> main:Livrable2/disas.c
     {
         imm = imm | 0xfff00000;
     }
