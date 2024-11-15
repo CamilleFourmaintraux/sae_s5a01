@@ -5,6 +5,7 @@ typedef struct instruction
     uint8_t opcode_val;
     char *encoding_type;
     uint8_t funct3;
+    uint8_t funct5;
     uint8_t funct7;
 } instruction;
 

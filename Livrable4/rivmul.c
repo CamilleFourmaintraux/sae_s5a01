@@ -7,6 +7,7 @@
 #include <assert.h>
 #include <string.h>
 #include <signal.h>
+#include <math.h>
 
 
 #include "structures.c"
@@ -20,7 +21,7 @@
 #include "decode_U.c"
 #include "decode_S_B.c"
 #include "decode_U_J.c"
-
+#include "decode_F.c"
 
 #define DESC "Un décodeur d'instruction RISC-V RV32I\n\
 Utilisation: decode_riscv [OPTIONS] FICHIER_BIN ADRESSE_RESET [MEMOIRE]\n\
