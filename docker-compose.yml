@@ -17,3 +17,5 @@ services:
       dockerfile: Dockerfile
     volumes:
       - ./res:/app/res
+    stdin_open: true
+    tty: true
