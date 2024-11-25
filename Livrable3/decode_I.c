@@ -1,5 +1,5 @@
 int print_I(uint32_t offset, uint32_t word, instruction *insts_I, int size);
-int execute_I(uint32_t offset, uint32_t word, instruction *insts_I, int size, riscv_cpu *state, char *memory);
+int execute_I(uint32_t word, instruction *insts_I, int size, riscv_cpu *state, char *memory);
 void addi(riscv_cpu *state, int rd, int rs1, int imm);
 void lb(riscv_cpu *state, int rd, int rs1, int imm, char *memory);
 void lh(riscv_cpu *state, int rd, int rs1, int imm, char *memory);
@@ -63,7 +63,7 @@ int print_I(uint32_t offset, uint32_t word, instruction *insts_I, int size)
     return 0;
 }
 
-int execute_I(uint32_t offset, uint32_t word, instruction *insts_I, int size, riscv_cpu *state, char *memory)
+int execute_I(uint32_t word, instruction *insts_I, int size, riscv_cpu *state, char *memory)
 {
     uint8_t rd =     (word >> 7) & 0x1f;
     uint8_t funct3 = (word >> 12) & 0x7;
@@ -241,7 +241,7 @@ void slti(riscv_cpu *state, int rd, int rs1, int imm)
 
 void sltiu(riscv_cpu *state, int rd, int rs1, int imm)
 {
-    state->regs[rd] = ((int) state->regs[rs1]) < ((unsigned) imm);
+    state->regs[rd] = ((unsigned) state->regs[rs1]) < ((unsigned) imm);
     state->pc += 4;
 }
 

@@ -214,7 +214,7 @@ void emu_loop(struct riscv_cpu *state, char *memory, int memory_size)
 
             // afficher l'instruction
             printf("pc: ");
-            if (state->pc <= memory_size)
+            if (state->pc <= (uint32_t) memory_size)
             {
                 uint32_t word = (uint8_t)memory[state->pc] | 
                         (uint8_t)memory[state->pc+1] << 8 | 
@@ -286,7 +286,7 @@ void emu_loop(struct riscv_cpu *state, char *memory, int memory_size)
 
         // vérifier si pc est inclu dans memory
         // Si ce n'est pas le cas : message d'erreur et debug mode
-        if (state->pc+3 >= memory_size)
+        if (state->pc+3 >= (uint32_t) memory_size)
         {
             printf("error: adress %02x out of memory\n", (uint8_t)state->pc);
             printf("going to step-by-step mode, type \"help\" to get the actions list\n\n");
@@ -338,7 +338,7 @@ int display(int offset, const uint32_t word)
         }
         else if (strcmp(et, "U") == 0)
         {
-            error = print_U(offset, word, filtered_insts, size);
+            error = print_U(offset, word, filtered_insts);
         }
         else if (strcmp(et, "S_B") == 0)
         {
@@ -346,7 +346,7 @@ int display(int offset, const uint32_t word)
         }
         else if (strcmp(et, "U_J") == 0)
         {
-            error = print_U_J(offset, word, filtered_insts, size);
+            error = print_U_J(offset, word, filtered_insts);
         }
 
         if (error)
@@ -383,27 +383,27 @@ int execute(int offset, const uint32_t word, riscv_cpu *state, char *memory)
         char *et = filtered_insts[0].encoding_type;
         if (strcmp(et, "R") == 0)
         {
-            error = execute_R(offset, word, filtered_insts, size, state);
+            error = execute_R(word, filtered_insts, size, state);
         }
         else if (strcmp(et, "I") == 0)
         {
-            error = execute_I(offset, word, filtered_insts, size, state, memory);
+            error = execute_I(word, filtered_insts, size, state, memory);
         }
         else if (strcmp(et, "S") == 0)
         {
-            error = execute_S(offset, word, filtered_insts, size, state, memory);
+            error = execute_S(word, filtered_insts, size, state, memory);
         }
         else if (strcmp(et, "U") == 0)
         {
-            error = execute_U(offset, word, filtered_insts, size, state);
+            error = execute_U(word, filtered_insts, state);
         }
         else if (strcmp(et, "S_B") == 0)
         {
-            error = execute_S_B(offset, word, filtered_insts, size, state);
+            error = execute_S_B(word, filtered_insts, size, state);
         }
         else if (strcmp(et, "U_J") == 0)
         {
-            error = execute_U_J(offset, word, filtered_insts, size, state);
+            error = execute_U_J(word, state);
         }
 
         if (error)

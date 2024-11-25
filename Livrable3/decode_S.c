@@ -1,5 +1,5 @@
 int print_S(uint32_t offset, uint32_t word, instruction *insts_S, int size);
-int execute_S(uint32_t offset, uint32_t word, instruction *insts_S, int size, riscv_cpu *state, char *memory);
+int execute_S(uint32_t word, instruction *insts_S, int size, riscv_cpu *state, char *memory);
 void sb(riscv_cpu *state, uint8_t rs1, uint8_t rs2, int16_t imm, char *memory);
 void sh(riscv_cpu *state, uint8_t rs1, uint8_t rs2, int16_t imm, char *memory);
 void sw(riscv_cpu *state, uint8_t rs1, uint8_t rs2, int16_t imm, char *memory);
@@ -42,7 +42,7 @@ int print_S(uint32_t offset, uint32_t word, instruction *insts_S, int size)
     return 0;
 }
 
-int execute_S(uint32_t offset, uint32_t word, instruction *insts_S, int size, riscv_cpu *state, char *memory)
+int execute_S(uint32_t word, instruction *insts_S, int size, riscv_cpu *state, char *memory)
 {
     uint8_t funct3 = (word >> 12) & 0x7;
     uint8_t rs1 =    (word >> 15) & 0x1f;

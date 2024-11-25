@@ -1,10 +1,10 @@
 void lui(riscv_cpu *state, int rd, uint32_t imm_31_12);
 void auipc(riscv_cpu *state, int rd, uint32_t imm_31_12);
 
-int print_U(uint32_t offset, uint32_t word, instruction *insts_U, int size);
-int execute_U(uint32_t offset, uint32_t word, instruction *insts_U, int size, riscv_cpu *state);
+int print_U(uint32_t offset, uint32_t word, instruction *insts_U);
+int execute_U(uint32_t word, instruction *insts_U, riscv_cpu *state);
 
-int print_U(uint32_t offset, uint32_t word, instruction *insts_U, int size)
+int print_U(uint32_t offset, uint32_t word, instruction *insts_U)
 {
     uint8_t rd =   (word >> 7) & 0x1f;
     uint32_t imm_31_12 = word & 0xfffff000;
@@ -13,7 +13,7 @@ int print_U(uint32_t offset, uint32_t word, instruction *insts_U, int size)
     return 0;
 }
 
-int execute_U(uint32_t offset, uint32_t word, instruction *insts_U, int size, riscv_cpu *state)
+int execute_U(uint32_t word, instruction *insts_U, riscv_cpu *state)
 {
     uint8_t rd =   (word >> 7) & 0x1f;
     uint32_t imm_31_12 = word & 0xfffff000;

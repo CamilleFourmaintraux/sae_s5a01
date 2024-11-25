@@ -1,0 +1,19 @@
+services:
+  riscv-decode:
+    build: 
+      context: ./Livrable1
+      dockerfile: Dockerfile
+    volumes:
+      - ./res:/app/res
+  riscv-disas:
+    build: 
+      context: ./Livrable2
+      dockerfile: Dockerfile
+    volumes:
+      - ./res:/app/res
+  rivmul:
+    build: 
+      context: ./Livrable3
+      dockerfile: Dockerfile
+    volumes:
+      - ./res:/app/res

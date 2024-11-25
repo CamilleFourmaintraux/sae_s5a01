@@ -1,5 +1,5 @@
 int print_R(uint32_t offset, uint32_t word, instruction *insts_R, int size);
-int execute_R(uint32_t offset, uint32_t word, instruction *insts_R, int size, riscv_cpu *state);
+int execute_R(uint32_t word, instruction *insts_R, int size, riscv_cpu *state);
 void add(riscv_cpu *state, int rd, int rs1, int rs2);
 void slt(riscv_cpu *state, int rd, int rs1, int rs2);
 void sltu(riscv_cpu *state, int rd, int rs1, int rs2);
@@ -48,7 +48,7 @@ int print_R(uint32_t offset, uint32_t word, instruction *insts_R, int size)
     return 0;
 }
 
-int execute_R(uint32_t offset, uint32_t word, instruction *insts_R, int size, riscv_cpu *state)
+int execute_R(uint32_t word, instruction *insts_R, int size, riscv_cpu *state)
 {
     uint8_t rd = (word >> 7) & 0x1f;
     uint8_t funct3 = (word >> 12) & 0x7;

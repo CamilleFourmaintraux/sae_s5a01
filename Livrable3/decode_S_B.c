@@ -1,5 +1,5 @@
 int print_S_B(uint32_t offset, uint32_t word, instruction *insts_S, int size);
-int execute_S_B(uint32_t offset, uint32_t word, instruction *insts_S, int size, riscv_cpu *state);
+int execute_S_B(uint32_t word, instruction *insts_S, int size, riscv_cpu *state);
 void beq(riscv_cpu *state, int rs1, int rs2, int imm);
 void bne(riscv_cpu *state, int rs1, int rs2, int imm);
 void blt(riscv_cpu *state, int rs1, int rs2, int imm);
@@ -47,7 +47,7 @@ int print_S_B(uint32_t offset, uint32_t word, instruction *insts_S, int size)
     return 0;
 }
 
-int execute_S_B(uint32_t offset, uint32_t word, instruction *insts_S, int size, riscv_cpu *state)
+int execute_S_B(uint32_t word, instruction *insts_S, int size, riscv_cpu *state)
 {
     uint8_t funct3 = (word >> 12) & 0x7;
     uint8_t rs1 =    (word >> 15) & 0x1f;

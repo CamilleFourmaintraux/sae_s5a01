@@ -4,7 +4,9 @@
 # But not these files...
 !.gitignore
 !*.c
-
+!*.yml
+!Dockerfile
+!Makefile
 res/unit-tests
 
 # ...even if they are in subdirectories

@@ -1,8 +1,8 @@
-int print_U_J(uint32_t offset, uint32_t word, instruction *insts_U, int size);
-int execute_U_J(uint32_t offset, uint32_t word, instruction *insts_U, int size, riscv_cpu *state);
+int print_U_J(uint32_t offset, uint32_t word, instruction *insts_U);
+int execute_U_J(uint32_t word, riscv_cpu *state);
 void jal(riscv_cpu *state, int rd, int imm);
 
-int print_U_J(uint32_t offset, uint32_t word, instruction *insts_U, int size)
+int print_U_J(uint32_t offset, uint32_t word, instruction *insts_U)
 {
     uint8_t rd =         (word >> 7) & 0x1f;
     uint32_t imm_19_12 = (word >> 12) & 0xff;
@@ -15,7 +15,7 @@ int print_U_J(uint32_t offset, uint32_t word, instruction *insts_U, int size)
     return 0;
 }
 
-int execute_U_J(uint32_t offset, uint32_t word, instruction *insts_U, int size, riscv_cpu *state)
+int execute_U_J(uint32_t word, riscv_cpu *state)
 {
     uint8_t rd =         (word >> 7) & 0x1f;
     uint8_t imm_19_12 = (word >> 12) & 0xff;

@@ -1,5 +1,3 @@
-
-
 struct instruction insts[] = {
     {"beq",         "BRANCH",   0b1100011,   "S_B", 0b000,  0,        0},
     {"bne",         "BRANCH",   0b1100011,   "S_B", 0b001,  0,        0},

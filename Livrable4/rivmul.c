@@ -32,7 +32,7 @@ Arguments:\n\
 Options:\n\
 \t--help -h Affiche ce message d'aide\n"
 
-#define DEFAULT_MEMORY_SIZE 512;
+#define DEFAULT_MEMORY_SIZE 512
 
 int reset_addr = 0;
 
