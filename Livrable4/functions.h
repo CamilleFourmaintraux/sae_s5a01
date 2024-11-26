@@ -66,8 +66,12 @@ void sub(riscv_cpu *state, int rd, int rs1, int rs2);
 
 void _mul(riscv_cpu *state, int rd, int rs1, int rs2);
 void mulh(riscv_cpu *state, int rd, int rs1, int rs2);
+void mulhsu(riscv_cpu *state, int rd, int rs1, int rs2);
+void mulhu(riscv_cpu *state, int rd, int rs1, int rs2);
 void _div(riscv_cpu *state, int rd, int rs1, int rs2);
 void divu(riscv_cpu *state, int rd, int rs1, int rs2);
+void rem(riscv_cpu *state, int rd, int rs1, int rs2);
+void remu(riscv_cpu *state, int rd, int rs1, int rs2);
 
 //// decode_S ////
 
