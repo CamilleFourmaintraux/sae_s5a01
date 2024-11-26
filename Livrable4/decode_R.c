@@ -51,6 +51,22 @@ int execute_R(word *w, riscv_cpu *state)
     {
         sub(state, rd, rs1, rs2);
     }
+    else if (strcmp(name, "mul") == 0)
+    {
+        _mul(state, rd, rs1, rs2);
+    }
+    else if (strcmp(name, "mulh") == 0)
+    {
+        mulh(state, rd, rs1, rs2);
+    }
+    else if (strcmp(name, "div") == 0)
+    {
+        _div(state, rd, rs1, rs2);
+    }
+    else if (strcmp(name, "divu") == 0)
+    {
+        divu(state, rd, rs1, rs2);
+    }
     else
     {
         printf("error: unknown word named %s\n", w->name);
@@ -116,5 +132,57 @@ void sra(riscv_cpu *state, int rd, int rs1, int rs2)
 void sub(riscv_cpu *state, int rd, int rs1, int rs2)
 {
     state->regs[rd] = state->regs[rs1] - state->regs[rs2];
+    state->pc += 4;
+}
+
+void _mul(riscv_cpu *state, int rd, int rs1, int rs2)
+{
+    state->regs[rd] = (int32_t) state->regs[rs1] * (int32_t) state->regs[rs2];
+    state->pc += 4;
+
+}
+
+void mulh(riscv_cpu *state, int rd, int rs1, int rs2)
+{
+    int32_t a = (int32_t) state->regs[rs1];
+    int32_t b = (int32_t) state->regs[rs2];
+    int64_t value = ((int64_t) a) * ((int64_t) b);
+    printf("value:%016lx\n", value); 
+    state->regs[rd] = value >> 32;
+    printf("x14:%08x, x11: %08x, x12: %08x\n", state->regs[14], state->regs[11], state->regs[12]); 
+    state->pc += 4;
+}
+
+void _div(riscv_cpu *state, int rd, int rs1, int rs2)
+{
+    int32_t a = state->regs[rs1];
+    int32_t b = state->regs[rs2];
+    if(b == 0)
+    {
+        state->regs[rd] = -1;
+    }
+    else if (a == INT32_MIN && b == -1)
+    {
+        state->regs[rd] = INT32_MIN;
+    }
+    else
+    {
+        state->regs[rd] = (int32_t) (a / b);
+    }
+    state->pc += 4;
+}
+
+void divu(riscv_cpu *state, int rd, int rs1, int rs2)
+{
+    uint32_t a = state->regs[rs1];
+    uint32_t b = state->regs[rs2];
+    if(b == 0)
+    {
+        state->regs[rd] = UINT32_MAX;
+    }
+    else
+    {
+        state->regs[rd] = (uint32_t) (a / b);
+    }
     state->pc += 4;
 }

@@ -24,7 +24,7 @@ int get_word_S_B(word *w, uint32_t bytes, instruction *insts_S, int size);
 int get_word_S(word *w, uint32_t bytes, instruction *insts_S, int size);
 int get_word_U(word *w, uint32_t bytes, instruction *insts_U);
 int get_word_U_J(word *w, uint32_t bytes, instruction *insts_U);
-int get_word_F(word *w, uint32_t bytes, instruction *insts_I, int size)
+// int get_word_F(word *w, uint32_t bytes, instruction *insts_F, int size);
 
 //// decode_I ////
 
@@ -64,6 +64,11 @@ void srl(riscv_cpu *state, int rd, int rs1, int rs2);
 void sra(riscv_cpu *state, int rd, int rs1, int rs2);
 void sub(riscv_cpu *state, int rd, int rs1, int rs2);
 
+void _mul(riscv_cpu *state, int rd, int rs1, int rs2);
+void mulh(riscv_cpu *state, int rd, int rs1, int rs2);
+void _div(riscv_cpu *state, int rd, int rs1, int rs2);
+void divu(riscv_cpu *state, int rd, int rs1, int rs2);
+
 //// decode_S ////
 
 int display_S(word *w);
@@ -102,10 +107,10 @@ void jal(riscv_cpu *state, int rd, int imm);
 void flw(riscv_cpu *state, int rd, int rs1, int imm, char *memory);
 void fsw(riscv_cpu *state, int rs1, int rs2, int imm, char *memory);
 
-void fmadd(riscv_cpu *state, int rd, int rs1, int rs2);
-void fmsub(riscv_cpu *state, int rd, int rs1, int rs2);
-void fnmadd(riscv_cpu *state, int rd, int rs1, int rs2);
-void fnmsub(riscv_cpu *state, int rd, int rs1, int rs2);
+void fmadd(riscv_cpu *state, int rd, int rs1, int rs2, int rs3);
+void fmsub(riscv_cpu *state, int rd, int rs1, int rs2, int rs3);
+void fnmadd(riscv_cpu *state, int rd, int rs1, int rs2, int rs3);
+void fnmsub(riscv_cpu *state, int rd, int rs1, int rs2, int rs3);
 void fadd(riscv_cpu *state, int rd, int rs1, int rs2);
 void fsub(riscv_cpu *state, int rd, int rs1, int rs2);
 void fmul(riscv_cpu *state, int rd, int rs1, int rs2);
@@ -113,8 +118,8 @@ void fdiv(riscv_cpu *state, int rd, int rs1, int rs2);
 void fsgnj(riscv_cpu *state, int rd, int rs1, int rs2);
 void fsgnjn(riscv_cpu *state, int rd, int rs1, int rs2);
 void fsgnjx(riscv_cpu *state, int rd, int rs1, int rs2);
-void fmin(riscv_cpu *state, int rd, int rs1, int rs2);
-void fmax(riscv_cpu *state, int rd, int rs1, int rs2);
+void _fmin(riscv_cpu *state, int rd, int rs1, int rs2);
+void _fmax(riscv_cpu *state, int rd, int rs1, int rs2);
 void feq(riscv_cpu *state, int rd, int rs1, int rs2);
 void flt(riscv_cpu *state, int rd, int rs1, int rs2);
 void fle(riscv_cpu *state, int rd, int rs1, int rs2);
@@ -126,4 +131,4 @@ void fcvt_w_s(riscv_cpu *state, int rd, int rs1);
 void fcvt_wu_s(riscv_cpu *state, int rd, int rs1);
 void fmv_x_w(riscv_cpu *state, int rd, int rs1);
 void fmv_w_x(riscv_cpu *state, int rd, int rs1);
-void fclass(riscv_cpu *state, int rd, int rs1);
+/* void fclass(riscv_cpu *state, int rd, int rs1); */

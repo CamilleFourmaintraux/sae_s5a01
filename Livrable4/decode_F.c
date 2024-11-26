@@ -12,7 +12,7 @@ void fsw(riscv_cpu *state, int rs1, int rs2, int imm, char *memory)
     state->pc += 4;
 }
 
-void fmadd(riscv_cpu *state, int rd, int rs1, int rs2)
+void fmadd(riscv_cpu *state, int rd, int rs1, int rs2, int rs3)
 {
     float a = state->regs[rs1];
     float b = state->regs[rs2];
@@ -21,7 +21,7 @@ void fmadd(riscv_cpu *state, int rd, int rs1, int rs2)
     state->pc += 4;
 }
 
-void fmsub(riscv_cpu *state, int rd, int rs1, int rs2)
+void fmsub(riscv_cpu *state, int rd, int rs1, int rs2, int rs3)
 {
     float a = state->regs[rs1];
     float b = state->regs[rs2];
@@ -30,7 +30,7 @@ void fmsub(riscv_cpu *state, int rd, int rs1, int rs2)
     state->pc += 4;
 }
 
-void fnmadd(riscv_cpu *state, int rd, int rs1, int rs2)
+void fnmadd(riscv_cpu *state, int rd, int rs1, int rs2, int rs3)
 {
     float a = state->regs[rs1];
     float b = state->regs[rs2];
@@ -39,7 +39,7 @@ void fnmadd(riscv_cpu *state, int rd, int rs1, int rs2)
     state->pc += 4;
 }
 
-void fnmsub(riscv_cpu *state, int rd, int rs1, int rs2)
+void fnmsub(riscv_cpu *state, int rd, int rs1, int rs2, int rs3)
 {
     float a = state->regs[rs1];
     float b = state->regs[rs2];
@@ -89,25 +89,25 @@ void fsqrt(riscv_cpu *state, int rd, int rs1)
 
 void fsgnj(riscv_cpu *state, int rd, int rs1, int rs2)
 {
-    float a = state->regs[rs1];
-    float b = state->regs[rs2];
-    state->regs[rd] = (float) (b & 0x80000000 | a & 0x7fffffff);
+    uint32_t a = state->regs[rs1];
+    uint32_t b = state->regs[rs2];
+    state->regs[rd] = (float) ((b & 0x80000000) | (a & 0x7fffffff));
     state->pc += 4;
 }
 
 void fsgnjn(riscv_cpu *state, int rd, int rs1, int rs2)
 {
-    float a = state->regs[rs1];
-    float b = state->regs[rs2];
-    state->regs[rd] = (float) (~(b & 0x80000000) | a & 0x7fffffff);
+    uint32_t a = state->regs[rs1];
+    uint32_t b = state->regs[rs2];
+    state->regs[rd] = (float) (~(b & 0x80000000) | (a & 0x7fffffff));
     state->pc += 4;
 }
 
 void fsgnjx(riscv_cpu *state, int rd, int rs1, int rs2)
 {
-    float a = state->regs[rs1];
-    float b = state->regs[rs2];
-    state->regs[rd] = (float) ((a & 0x80000000 ^ b & 0x80000000) | a & 0x7fffffff);
+    uint32_t a = state->regs[rs1];
+    uint32_t b = state->regs[rs2];
+    state->regs[rd] = (float) (((a & 0x80000000) ^ (b & 0x80000000)) | (a & 0x7fffffff));
     state->pc += 4;
 }
 
@@ -115,7 +115,7 @@ void fsgnjx(riscv_cpu *state, int rd, int rs1, int rs2)
 #define MAX(X, Y) (((X) > (Y)) ? (X) : (Y))
 
 
-void fmin(riscv_cpu *state, int rd, int rs1, int rs2)
+void _fmin(riscv_cpu *state, int rd, int rs1, int rs2)
 {
     float a = state->regs[rs1];
     float b = state->regs[rs2];
@@ -123,7 +123,7 @@ void fmin(riscv_cpu *state, int rd, int rs1, int rs2)
     state->pc += 4;
 }
 
-void fmax(riscv_cpu *state, int rd, int rs1, int rs2)
+void _fmax(riscv_cpu *state, int rd, int rs1, int rs2)
 {
     float a = state->regs[rs1];
     float b = state->regs[rs2];
@@ -209,7 +209,7 @@ void fle(riscv_cpu *state, int rd, int rs1, int rs2)
     state->pc += 4;
 }
 
-void fclass(riscv_cpu *state, int rd, int rs1)
+/* void fclass(riscv_cpu *state, int rd, int rs1)
 {
     // TODO
-}
+} */

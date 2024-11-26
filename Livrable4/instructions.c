@@ -98,7 +98,8 @@ enum filters
 {
     OPCODE = 0,
     FUNCT_3 = 1,
-    FUNCT_7 = 2,
+    FUNCT_5 = 2,
+    FUNCT_7 = 3,
 };
 
 void print_instruction(instruction inst)
@@ -117,7 +118,6 @@ int filter(instruction *src, int size_src, instruction *dest, int filter, uint8_
     for (int i = 0; i < size_src; i++)
     {
         instruction inst = src[i];
-        // printf("%02x, %02x, %d\n", val, inst.opcode_val, val == inst.opcode_val);
         uint8_t val_to_comp;
         switch (filter)
         {
@@ -126,6 +126,9 @@ int filter(instruction *src, int size_src, instruction *dest, int filter, uint8_
                 break;
             case FUNCT_3:
             val_to_comp = inst.funct3;
+                break;
+            case FUNCT_5:
+            val_to_comp = inst.funct5;
                 break;
             case FUNCT_7:
             val_to_comp = inst.funct7;

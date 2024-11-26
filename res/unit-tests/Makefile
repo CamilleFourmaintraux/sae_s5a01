@@ -6,7 +6,7 @@ else
 	TOOLCHAIN=riscv64-unknown-elf
 endif
 
-EMULATOR_BIN=./target/debug/rivemul
+EMULATOR_BIN=../../target/release/rivemul
 # Commandline to use to build the emulator
 BUILD_EMULATOR ?= cargo build --bin rivemul
 # Commandline to use to run the emulator
@@ -41,7 +41,7 @@ OBJCOPY += -S
 OBJCOPY += -O binary
 
 ifeq ($(ARCH), rv32i)
-	S_FILES=$(wildcard rv32um/*.S)
+	S_FILES=$(wildcard rv32ui/*.S)
 else
 	S_FILES=$(wildcard rv32ui/*.S rv32um/*.S)
 endif

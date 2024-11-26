@@ -1,8 +1,8 @@
 CC = gcc
 CFLAGS = -Wall -Wextra -Werror
 
-rivmul:
-	$(CC) $(CFLAGS) -o rivmul rivmul.c
+emulator:
+	$(CC) $(CFLAGS) -o emulator rivmul.c -lm
 
 clean:
-	rm -f rivmul
+	rm -f emulator

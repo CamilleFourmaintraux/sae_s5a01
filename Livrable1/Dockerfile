@@ -11,5 +11,5 @@ COPY . /app
 
 RUN make
 
-ENTRYPOINT [ "./rivmul" ]
+ENTRYPOINT [ "./riscv-decode" ]
 CMD [ "res/crc.bin" ]

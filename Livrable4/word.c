@@ -270,7 +270,7 @@ int get_word_U_J(word *w, uint32_t bytes, instruction *insts_U)
     return 0;
 }
 
-int get_word_F(word *w, uint32_t bytes, instruction *insts_I, int size)
+/* int get_word_F(word *w, uint32_t bytes, instruction *insts_F, int size)
 {
     uint8_t opcode = bytes & 0x7f;
     uint8_t rd =      (bytes >> 7) & 0x1f;
@@ -284,21 +284,38 @@ int get_word_F(word *w, uint32_t bytes, instruction *insts_I, int size)
 
     if (size == 1)
     {
-        final_inst = insts_I[0];
+        final_inst = insts_F[0];
         inst_found = true;
     }
+
+    instruction f_opcode[size];
+    if((size = filter(insts_F, size, f_opcode, OPCODE, opcode)) == 1 && !inst_found)
+    {
+        final_inst = f_opcode[0];
+        inst_found = true;
+    }
+
     instruction f_f3[size];
-    if((size = filter(insts_I, size, f_f3, FUNCT_3, funct3)) == 1 && !inst_found)
+    if((size = filter(f_opcode, size, f_f3, FUNCT_3, funct3)) == 1 && !inst_found)
     {
         final_inst = f_f3[0];
         inst_found = true;
     }
+
+    instruction f_f5[size];
+    if((size = filter(f_f3, size, f_f5, FUNCT_5, funct5)) == 1 && !inst_found)
+    {
+        final_inst = f_f3[0];
+        inst_found = true;
+    }
+
     instruction f_f7[size];
     if((size = filter(f_f3, size, f_f7, FUNCT_7, funct7)) == 1 && !inst_found)
     {
         final_inst = f_f7[0];
         inst_found = true;
     }
+
 
     if(!inst_found)
     {
@@ -312,7 +329,7 @@ int get_word_F(word *w, uint32_t bytes, instruction *insts_I, int size)
         return -1;
     }
     return 0;
-}
+} */
 
 uint32_t get_bytes_from_memory(char *memory, uint32_t addr)
 {

@@ -63,6 +63,28 @@ Les valeurs immédiates sont affichées telles qu’elle seront utilisées par l
 
 Pour rendre l’utilisation du désassembleur plus pratique, l’offset de chaque instruction est indiqué en début de chaque ligne et la valeur immédiate est également affichée en hexadécimal en commentaire. 
 
+## Livrable 3 : Vers un vrai émulateur : modélisation du processeur et de la mémoire
+
+
+
+
+
+
+## Docker : utilisation
+
+Construire les images :
+```sh
+docker build -t riscv-decode:1.0 Livrable1
+docker build -t riscv-disas:1.0 Livrable2
+docker build -t rivmul:1.0 Livrable3
+docker build -t emulator:1.0 Livrable4
+```
+
+Lancer un conteneur :
+```sh
+docker run --rm -it -v $PWD/res:/app/res <image>
+```
+
 ## Auteurs
 
 Delin Noé
