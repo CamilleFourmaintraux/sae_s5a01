@@ -44,7 +44,6 @@ int main(int argc, char const *argv[])
         const char *arg = argv[i];
         if (!strcmp(arg, "-h") || !strcmp(arg, "--help")) // Handling help option
         {
-            printf("HAHA\n");
             printf(DESC);
             return 0;
         }
